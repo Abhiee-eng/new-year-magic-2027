@@ -1,15 +1,14 @@
 /* =====================================================================
-   New Year Magic 2027 — Interactive Cinematic Experience Engine
+   script.js — New Year Magic 2027 Orchestrator
+   Connects Three.js 3D Sky, Fireworks, Drone, 6-Mode Gallery, Audio,
+   Easter Eggs, Envelope Letter, Countdown & Grand Finale
    ===================================================================== */
 
 (() => {
   "use strict";
 
   const CFG = window.NYM_CONFIG;
-  if (!CFG) {
-    console.error("NYM_CONFIG missing. Ensure config.js loads before script.js.");
-    return;
-  }
+  if (!CFG) return;
 
   const prefersReducedMotion = window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17,74 +16,81 @@
     window.matchMedia("(pointer: coarse)").matches;
   const hasGSAP = () => typeof window.gsap !== "undefined" && !prefersReducedMotion;
 
-  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-  const rand = (min, max) => min + Math.random() * (max - min);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rand = (a, b) => a + Math.random() * (b - a);
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-
   const getByPath = (obj, path) =>
     path.split(".").reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), obj);
 
-  /* Global App State */
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
   const state = {
-    currentStep: 1,
-    totalSteps: 6,
+    scene: 1,
+    totalScenes: 7,
     isTransitioning: false,
-    giftOpened: false,
-    step6Phase: "letter", // "letter" | "countdown" | "finale"
+    boxOpened: false,
+    envelopeOpened: false,
+    letterFinished: false,
     musicEnabled: false,
     musicAutoStarted: false,
     voiceEnabled: Boolean(CFG.music.voiceNarrationDefault),
     lightboxIndex: 0,
     mouseX: window.innerWidth / 2,
-    mouseY: window.innerHeight / 2,
-    pointerActive: false
+    mouseY: window.innerHeight / 2
   };
 
-  /* Timer handles for clean cancellation */
-  let typewriterTimers = [];
-  let countdownInterval = null;
-  let finaleSalvoTimer = null;
-  let ambientFireworkTimer = null;
-  let shootingStarTimer = null;
-  let autoAdvanceTimer = null;
-  let bubbleTypeTimer = null;
-  let currentDroneMessage = "";
-
-  /* DOM Cache */
-  const $ = (sel) => document.querySelector(sel);
-  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+  let timers = {
+    type: [],
+    countdown: null,
+    finale: null,
+    ambientFw: null,
+    shooting: null,
+    toast: null
+  };
 
   const dom = {
-    loadingScreen: $("#loading-screen"),
-    loadingStatus: $("#loading-status"),
-    loadingBarFill: $("#loading-bar-fill"),
+    curtain: $("#opening-curtain"),
+    threeCanvas: $("#three-canvas"),
+    fxCanvas: $("#fx-canvas"),
+    lanternLayer: $("#lantern-layer"),
+    bgPhotos: $("#floating-photos-bg"),
+    easterLayer: $("#easter-stars-layer"),
+    eggToast: $("#egg-toast"),
+    hudBrand: $("#hud-brand"),
     progressNav: $("#step-progress"),
     progressFill: $("#progress-fill"),
+    sparkBtn: $("#spark-btn"),
+    fullscreenBtn: $("#fullscreen-btn"),
+    finaleFullscreenBtn: $("#finale-fullscreen-btn"),
+    voiceToggle: $("#voice-toggle"),
+    voiceLabel: $("#voice-label"),
     musicToggle: $("#music-toggle"),
     musicLabel: $("#music-label"),
     finaleMusicBtn: $("#finale-music-btn"),
     finaleMusicLabel: $("#finale-music-label"),
-    voiceToggle: $("#voice-toggle"),
-    voiceLabel: $("#voice-label"),
-    sparkBtn: $("#spark-btn"),
-    hudBrand: $("#hud-brand"),
     sections: $$(".step-section"),
-    startBtn: $("#start-journey-btn"),
+    startBtn: $("#start-magic-btn"),
     welcomeWords: $("#welcome-words"),
-    welcomeStats: $("#welcome-stats"),
-    memoryGrid: $("#memory-grid"),
+    galleryMount: $("#gallery-mount"),
     wishesGrid: $("#wishes-grid"),
     giftBoxBtn: $("#gift-box-btn"),
-    giftRevealCard: $("#surprise-reveal-card"),
-    surpriseHint: $("#surprise-hint"),
-    surpriseContinueBtn: $("#surprise-continue-btn"),
-    surpriseNextBtn: $("#surprise-next-btn"),
-    letterPhase: $("#letter-phase"),
+    boxEmerging: $("#box-emerging-photos"),
+    boxRevealCard: $("#box-reveal-card"),
+    boxHint: $("#box-hint"),
+    boxContinueBtn: $("#box-continue-btn"),
+    boxNextBtn: $("#box-next-btn"),
+    envelopeStage: $("#envelope-stage"),
+    envelopeBtn: $("#envelope-btn"),
+    envelopeHint: $("#envelope-hint"),
+    letterOpenWrap: $("#letter-open-wrap"),
     letterScroll: $("#letter-scroll"),
     letterBody: $("#letter-body"),
     typeCursor: $("#type-cursor"),
     letterSignature: $("#letter-signature"),
-    skipCountdownBtn: $("#skip-countdown-btn"),
+    fastFinishBtn: $("#fast-finish-letter-btn"),
+    letterNextWrap: $("#letter-next-wrap"),
+    oneLastSurpriseBtn: $("#one-last-surprise-btn"),
     countdownPhase: $("#countdown-phase"),
     countdownNumber: $("#countdown-number"),
     finalePhase: $("#finale-phase"),
@@ -99,899 +105,30 @@
     lightboxCaption: $("#lightbox-caption"),
     lightboxPrev: $("#lightbox-prev"),
     lightboxNext: $("#lightbox-next"),
-    droneRig: $("#drone-rig"),
-    droneUnit: $("#drone-unit"),
-    dronePointer: $("#drone-pointer"),
-    droneBubble: $("#drone-bubble"),
-    droneBubbleName: $("#drone-bubble-name"),
-    droneBubbleText: $("#drone-bubble-text"),
-    bubbleSpeakBtn: $("#bubble-speak-btn"),
-    droneLedText: $("#drone-led-text"),
-    dronePupilLeft: $("#drone-pupil-left"),
-    dronePupilRight: $("#drone-pupil-right"),
-    droneBeaconDot: $("#drone-beacon-dot"),
     cursorRing: $("#cursor-ring"),
-    cursorDot: $("#cursor-dot"),
-    threeCanvas: $("#three-canvas"),
-    fxCanvas: $("#fx-canvas"),
-    lanternLayer: $("#lantern-layer")
+    cursorDot: $("#cursor-dot")
   };
 
-  /* ===================================================================
-     1. Apply Theme & Hydrate Content From config.js
-     =================================================================== */
-  function applyThemeAndContent() {
-    const root = document.documentElement.style;
-    const t = CFG.theme;
-    root.setProperty("--bg-deep", t.bgDeep);
-    root.setProperty("--bg-mid", t.bgMid);
-    root.setProperty("--bg-nebula", t.bgNebula);
-    root.setProperty("--gold", t.gold);
-    root.setProperty("--gold-bright", t.goldBright);
-    root.setProperty("--gold-deep", t.goldDeep);
-    root.setProperty("--purple", t.purple);
-    root.setProperty("--purple-deep", t.purpleDeep);
-    root.setProperty("--blue", t.blue);
-    root.setProperty("--blue-soft", t.blueSoft);
-    root.setProperty("--silver", t.silver);
-    root.setProperty("--rose", t.rose);
-
-    document.title = CFG.siteTitle;
-    dom.droneBubbleName.textContent = CFG.droneName;
-
-    $$("[data-config]").forEach((el) => {
-      const value = getByPath(CFG, el.getAttribute("data-config"));
-      if (typeof value === "string") {
-        el.textContent = value;
-      }
-    });
-
-    // Build Progress Dots
-    CFG.labels.steps.forEach((label, idx) => {
-      const stepNum = idx + 1;
-      const dot = document.createElement("button");
-      dot.type = "button";
-      dot.className = "progress-dot" + (stepNum === 1 ? " is-active" : "");
-      dot.setAttribute("data-goto", String(stepNum));
-      dot.setAttribute("data-label", `${stepNum}. ${label}`);
-      dot.setAttribute("aria-label", `Go to step ${stepNum}: ${label}`);
-      dot.addEventListener("click", () => {
-        audio.unlock();
-        audio.playChime(660);
-        goToStep(stepNum);
-      });
-      dom.progressNav.appendChild(dot);
-    });
-
-    // Build Step 2 animated golden letters
-    const words = CFG.welcome.headline.split(" ");
-    dom.welcomeWords.innerHTML = "";
-    words.forEach((word) => {
-      const wSpan = document.createElement("span");
-      wSpan.className = "welcome-word";
-      for (const ch of word) {
-        const lSpan = document.createElement("span");
-        lSpan.className = "welcome-letter";
-        lSpan.textContent = ch;
-        wSpan.appendChild(lSpan);
-      }
-      dom.welcomeWords.appendChild(wSpan);
-    });
-
-    // Build Welcome highlights
-    dom.welcomeStats.innerHTML = "";
-    CFG.welcome.highlights.forEach((item) => {
-      const div = document.createElement("div");
-      div.className = "stat-item";
-      div.innerHTML = `
-        <span class="stat-value">${escapeHtml(item.value)}</span>
-        <span class="stat-label">${escapeHtml(item.label)}</span>
-      `;
-      dom.welcomeStats.appendChild(div);
-    });
-
-    // Build Memory Lane Cards
-    dom.memoryGrid.innerHTML = "";
-    CFG.memories.items.forEach((mem, idx) => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "memory-card";
-      card.setAttribute("role", "listitem");
-      card.setAttribute("aria-label", `Open memory: ${mem.title}`);
-      card.style.setProperty("--float-dur", `${(5.2 + (idx % 3) * 1.1).toFixed(1)}s`);
-      card.style.setProperty("--float-delay", `${(-idx * 0.85).toFixed(2)}s`);
-      card.style.setProperty("--tilt-deg", `${idx % 2 === 0 ? -0.9 : 0.9}deg`);
-      card.innerHTML = `
-        <div class="memory-media">
-          <img src="${escapeAttr(mem.image)}" alt="${escapeAttr(mem.title)}" loading="eager" decoding="async" />
-          <span class="memory-date-pill">${escapeHtml(mem.date)}</span>
-        </div>
-        <div class="memory-body">
-          <h3 class="memory-title">${escapeHtml(mem.title)}</h3>
-          <p class="memory-caption">${escapeHtml(mem.caption)}</p>
-        </div>
-      `;
-      // Subtle fallback artwork if a user replaces a filename incorrectly
-      const img = card.querySelector("img");
-      img.addEventListener("error", () => {
-        img.src = createFallbackPoster(mem.title, mem.date);
-      });
-      card.addEventListener("click", () => {
-        audio.unlock();
-        audio.playChime(740);
-        openLightbox(idx);
-      });
-      // Soft 3D hover tilt on non-touch desktop
-      if (!isTouchDevice && !prefersReducedMotion) {
-        card.addEventListener("mousemove", (e) => {
-          const r = card.getBoundingClientRect();
-          const px = (e.clientX - r.left) / r.width - 0.5;
-          const py = (e.clientY - r.top) / r.height - 0.5;
-          card.style.transform = `perspective(900px) rotateY(${px * 9}deg) rotateX(${-py * 9}deg) translateY(-8px) scale(1.02)`;
-        });
-        card.addEventListener("mouseleave", () => {
-          card.style.transform = "";
-        });
-      }
-      dom.memoryGrid.appendChild(card);
-    });
-
-    // Build Wish Cards
-    dom.wishesGrid.innerHTML = "";
-    CFG.wishes.items.forEach((wish) => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "wish-card";
-      card.setAttribute("role", "listitem");
-      card.style.setProperty("--wish-accent", wish.accent);
-      card.style.setProperty("--wish-accent-soft", wish.accentSoft);
-      card.innerHTML = `
-        <div class="wish-top">
-          <span class="wish-icon" aria-hidden="true">${escapeHtml(wish.icon)}</span>
-          <span class="wish-tag">${escapeHtml(wish.tag)}</span>
-        </div>
-        <h3 class="wish-title">${escapeHtml(wish.title)}</h3>
-        <p class="wish-text">${escapeHtml(wish.text)}</p>
-      `;
-      card.addEventListener("click", () => {
-        audio.unlock();
-        audio.playChime(880);
-        card.classList.remove("is-sparked");
-        void card.offsetWidth;
-        card.classList.add("is-sparked");
-        const r = card.getBoundingClientRect();
-        fx.spawnSparkBurst(r.left + r.width / 2, r.top + r.height / 2, 26, wish.accent);
-        fx.launchFirework(rand(window.innerWidth * 0.18, window.innerWidth * 0.82), rand(window.innerHeight * 0.12, window.innerHeight * 0.38), "ring", [wish.accent, CFG.theme.goldBright]);
-        drone.setMood("excited", 1800);
-      });
-      dom.wishesGrid.appendChild(card);
-    });
-
-    updateAudioUI();
-    updateVoiceUI();
-  }
-
-  function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function escapeAttr(str) {
-    return escapeHtml(str).replace(/'/g, "&#39;");
-  }
-
-  function createFallbackPoster(title, date) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#1e1b4b"/>
-          <stop offset="55%" stop-color="#3b0764"/>
-          <stop offset="100%" stop-color="#0f172a"/>
-        </linearGradient>
-      </defs>
-      <rect width="800" height="600" fill="url(#g)"/>
-      <circle cx="400" cy="240" r="140" fill="#ffd166" opacity="0.16"/>
-      <text x="400" y="295" text-anchor="middle" fill="#ffd166" font-family="Georgia,serif" font-size="38">${escapeHtml(title)}</text>
-      <text x="400" y="345" text-anchor="middle" fill="#e2e8f0" font-family="sans-serif" font-size="20" opacity="0.75">${escapeHtml(date)}</text>
-    </svg>`;
-    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  }
-
-  /* ===================================================================
-     2. Ambient Floating Lantern / Bokeh Orbs
-     =================================================================== */
-  function initLanterns() {
-    if (prefersReducedMotion || !dom.lanternLayer) return;
-    const colors = [CFG.theme.gold, CFG.theme.blue, CFG.theme.purple, CFG.theme.goldBright];
-    const count = window.innerWidth < 680 ? 12 : 20;
-    dom.lanternLayer.innerHTML = "";
-    for (let i = 0; i < count; i++) {
-      const orb = document.createElement("span");
-      orb.className = "floating-orb";
-      const size = rand(5, 13);
-      orb.style.width = `${size}px`;
-      orb.style.height = `${size}px`;
-      orb.style.left = `${rand(2, 98)}%`;
-      orb.style.setProperty("--orb-color", pick(colors));
-      orb.style.setProperty("--orb-opacity", rand(0.28, 0.62).toFixed(2));
-      orb.style.setProperty("--orb-drift", `${rand(-70, 70).toFixed(0)}px`);
-      orb.style.animationDuration = `${rand(14, 28).toFixed(1)}s`;
-      orb.style.animationDelay = `${rand(-24, 0).toFixed(1)}s`;
-      dom.lanternLayer.appendChild(orb);
-    }
-  }
-
-  /* ===================================================================
-     3. 3D Starry Sky Engine (Three.js with seamless Canvas2D Fallback)
-     =================================================================== */
-  class SkyEngine {
-    constructor(canvas) {
-      this.canvas = canvas;
-      this.mode = "none";
-      this.targetCamX = 0;
-      this.targetCamY = 0;
-      this.targetCamZ = 600;
-      this.stars2d = [];
-      this.init();
-    }
-
-    init() {
-      if (typeof window.THREE !== "undefined") {
-        try {
-          this.initThree();
-          this.mode = "three";
-          return;
-        } catch (err) {
-          console.warn("WebGL unavailable, falling back to Canvas2D sky:", err);
-        }
-      }
-      this.initCanvas2D();
-      this.mode = "2d";
-    }
-
-    initThree() {
-      const THREE = window.THREE;
-      this.scene = new THREE.Scene();
-      this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 3000);
-      this.camera.position.z = 600;
-
-      this.renderer = new THREE.WebGLRenderer({
-        canvas: this.canvas,
-        alpha: true,
-        antialias: false,
-        powerPreference: "high-performance"
-      });
-      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      this.renderer.setSize(window.innerWidth, window.innerHeight, false);
-
-      const starTex = this.createCircleTexture("#ffffff");
-      const starCount = window.innerWidth < 680 ? 850 : 1700;
-      const positions = new Float32Array(starCount * 3);
-      const colors = new Float32Array(starCount * 3);
-      const palette = [
-        new THREE.Color(0xffffff),
-        new THREE.Color(CFG.theme.goldBright),
-        new THREE.Color(CFG.theme.blueSoft),
-        new THREE.Color(0xd8b4fe)
-      ];
-
-      for (let i = 0; i < starCount; i++) {
-        const i3 = i * 3;
-        positions[i3] = rand(-1150, 1150);
-        positions[i3 + 1] = rand(-850, 850);
-        positions[i3 + 2] = rand(-1300, 450);
-        const col = pick(palette);
-        colors[i3] = col.r;
-        colors[i3 + 1] = col.g;
-        colors[i3 + 2] = col.b;
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-
-      const mat = new THREE.PointsMaterial({
-        size: window.innerWidth < 680 ? 3.2 : 3.5,
-        map: starTex,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.92,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-
-      this.starField = new THREE.Points(geo, mat);
-      this.scene.add(this.starField);
-
-      // Soft golden/purple floating nebula dust layer
-      const dustCount = window.innerWidth < 680 ? 65 : 130;
-      const dPos = new Float32Array(dustCount * 3);
-      const dCol = new Float32Array(dustCount * 3);
-      const dPalette = [
-        new THREE.Color(CFG.theme.gold),
-        new THREE.Color(CFG.theme.purple),
-        new THREE.Color(CFG.theme.blue)
-      ];
-      for (let i = 0; i < dustCount; i++) {
-        const i3 = i * 3;
-        dPos[i3] = rand(-850, 850);
-        dPos[i3 + 1] = rand(-560, 560);
-        dPos[i3 + 2] = rand(-400, 380);
-        const col = pick(dPalette);
-        dCol[i3] = col.r;
-        dCol[i3 + 1] = col.g;
-        dCol[i3 + 2] = col.b;
-      }
-      const dGeo = new THREE.BufferGeometry();
-      dGeo.setAttribute("position", new THREE.BufferAttribute(dPos, 3));
-      dGeo.setAttribute("color", new THREE.BufferAttribute(dCol, 3));
-      const dMat = new THREE.PointsMaterial({
-        size: 16,
-        map: starTex,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.28,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-      this.dustField = new THREE.Points(dGeo, dMat);
-      this.scene.add(this.dustField);
-    }
-
-    createCircleTexture(color) {
-      const c = document.createElement("canvas");
-      c.width = 64;
-      c.height = 64;
-      const ctx = c.getContext("2d");
-      const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
-      g.addColorStop(0, color);
-      g.addColorStop(0.35, "rgba(255,255,255,0.75)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, 64, 64);
-      return new window.THREE.CanvasTexture(c);
-    }
-
-    initCanvas2D() {
-      this.ctx = this.canvas.getContext("2d");
-      this.resize2D();
-      const count = window.innerWidth < 680 ? 150 : 280;
-      const colors = ["#ffffff", CFG.theme.goldBright, CFG.theme.blueSoft, "#d8b4fe"];
-      this.stars2d = Array.from({ length: count }, () => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: rand(0.6, 2.2),
-        alpha: rand(0.25, 0.95),
-        twinkleSpeed: rand(0.8, 2.6),
-        phase: rand(0, Math.PI * 2),
-        depth: rand(0.2, 1.0),
-        color: pick(colors)
-      }));
-    }
-
-    resize2D() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.canvas.width = Math.floor(window.innerWidth * dpr);
-      this.canvas.height = Math.floor(window.innerHeight * dpr);
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    resize() {
-      if (this.mode === "three") {
-        this.camera.aspect = window.innerWidth / window.innerHeight;
-        this.camera.updateProjectionMatrix();
-        this.renderer.setSize(window.innerWidth, window.innerHeight, false);
-      } else if (this.mode === "2d") {
-        this.resize2D();
-      }
-    }
-
-    setStepDepth(step) {
-      this.targetCamZ = 620 - (step - 1) * 48;
-    }
-
-    update(dt, timeSec) {
-      const nx = state.mouseX / window.innerWidth - 0.5;
-      const ny = state.mouseY / window.innerHeight - 0.5;
-
-      if (this.mode === "three") {
-        this.targetCamX = nx * 70;
-        this.targetCamY = -ny * 45;
-        this.camera.position.x += (this.targetCamX - this.camera.position.x) * 0.035;
-        this.camera.position.y += (this.targetCamY - this.camera.position.y) * 0.035;
-        this.camera.position.z += (this.targetCamZ - this.camera.position.z) * 0.025;
-        this.camera.lookAt(0, 0, 0);
-
-        if (!prefersReducedMotion) {
-          this.starField.rotation.y = timeSec * 0.012;
-          this.starField.rotation.x = Math.sin(timeSec * 0.08) * 0.04;
-          this.dustField.rotation.y = -timeSec * 0.018;
-          this.dustField.rotation.z = timeSec * 0.008;
-        }
-        this.renderer.render(this.scene, this.camera);
-      } else if (this.mode === "2d") {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        const ctx = this.ctx;
-        ctx.clearRect(0, 0, w, h);
-        for (const s of this.stars2d) {
-          const twinkle = prefersReducedMotion ? 1 : 0.65 + 0.35 * Math.sin(timeSec * s.twinkleSpeed + s.phase);
-          const ox = -nx * 24 * s.depth;
-          const oy = -ny * 18 * s.depth;
-          ctx.globalAlpha = s.alpha * twinkle;
-          ctx.fillStyle = s.color;
-          ctx.beginPath();
-          ctx.arc((s.x * w + ox + w) % w, (s.y * h + oy + h) % h, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-      }
-    }
-  }
-
-  /* ===================================================================
-     4. Fireworks, Confetti, Shooting Stars & Stardust Engine
-     =================================================================== */
-  class FxEngine {
-    constructor(canvas) {
-      this.canvas = canvas;
-      this.ctx = canvas.getContext("2d");
-      this.shells = [];
-      this.particles = [];
-      this.rings = [];
-      this.confetti = [];
-      this.shootingStars = [];
-      this.flashAlpha = 0;
-      this.flashColor = "#ffd166";
-      this.resize();
-    }
-
-    resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.w = window.innerWidth;
-      this.h = window.innerHeight;
-      this.canvas.width = Math.floor(this.w * dpr);
-      this.canvas.height = Math.floor(this.h * dpr);
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    launchFirework(targetX, targetY, pattern = null, colors = null, grand = false) {
-      if (prefersReducedMotion && !grand) return;
-      const x = targetX !== undefined ? targetX : rand(this.w * 0.14, this.w * 0.86);
-      const y = targetY !== undefined ? targetY : rand(this.h * 0.12, this.h * 0.44);
-      const startX = x + rand(-65, 65);
-      const startY = this.h + 10;
-      const palette = colors || [pick(CFG.theme.fireworkPalette), pick(CFG.theme.fireworkPalette), "#ffffff"];
-      const patterns = ["peony", "chrysanthemum", "willow", "ring", "double-ring", "heart"];
-      const chosenPattern = pattern || pick(patterns);
-      const speed = rand(0.68, 0.92);
-
-      this.shells.push({
-        x: startX,
-        y: startY,
-        startX,
-        startY,
-        targetX: x,
-        targetY: y,
-        progress: 0,
-        duration: speed,
-        color: palette[0],
-        palette,
-        pattern: chosenPattern,
-        grand,
-        trail: []
-      });
-    }
-
-    explodeShell(shell) {
-      const { targetX: x, targetY: y, palette, pattern, grand } = shell;
-      const maxParticles = grand ? 1200 : 850;
-      if (this.particles.length > maxParticles) return;
-
-      this.flashAlpha = Math.max(this.flashAlpha, grand ? 0.14 : 0.06);
-      this.flashColor = palette[0];
-
-      if (grand || pattern === "ring" || pattern === "double-ring") {
-        this.rings.push({
-          x,
-          y,
-          r: 8,
-          maxR: grand ? rand(110, 175) : rand(68, 110),
-          color: palette[0],
-          alpha: 0.72
-        });
-      }
-
-      if (pattern === "heart") {
-        const count = grand ? 72 : 52;
-        for (let i = 0; i < count; i++) {
-          const t = (i / count) * Math.PI * 2;
-          const hx = 16 * Math.pow(Math.sin(t), 3);
-          const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-          const scale = grand ? rand(0.18, 0.24) : rand(0.13, 0.18);
-          this.particles.push({
-            x, y,
-            vx: hx * scale * 24,
-            vy: hy * scale * 24,
-            size: rand(2.2, 3.6),
-            color: i % 3 === 0 ? "#ffffff" : (i % 2 === 0 ? "#fb7185" : CFG.theme.gold),
-            alpha: 1,
-            life: rand(1.15, 1.65),
-            age: 0,
-            gravity: 42,
-            drag: 0.965,
-            twinkle: true,
-            trail: []
-          });
-        }
-      } else if (pattern === "double-ring") {
-        const outer = grand ? 58 : 40;
-        for (let i = 0; i < outer; i++) {
-          const a = (i / outer) * Math.PI * 2;
-          const spd = grand ? 245 : 175;
-          this.particles.push({
-            x, y,
-            vx: Math.cos(a) * spd,
-            vy: Math.sin(a) * spd,
-            size: rand(2, 3.3),
-            color: palette[0],
-            alpha: 1,
-            life: rand(1.1, 1.55),
-            age: 0,
-            gravity: 58,
-            drag: 0.965,
-            twinkle: true,
-            trail: []
-          });
-        }
-        const inner = grand ? 36 : 24;
-        for (let i = 0; i < inner; i++) {
-          const a = (i / inner) * Math.PI * 2;
-          const spd = grand ? 140 : 98;
-          this.particles.push({
-            x, y,
-            vx: Math.cos(a) * spd,
-            vy: Math.sin(a) * spd,
-            size: rand(2, 3.1),
-            color: palette[1] || CFG.theme.blueSoft,
-            alpha: 1,
-            life: rand(1.0, 1.4),
-            age: 0,
-            gravity: 50,
-            drag: 0.962,
-            twinkle: true,
-            trail: []
-          });
-        }
-      } else if (pattern === "ring") {
-        const count = grand ? 56 : 38;
-        for (let i = 0; i < count; i++) {
-          const a = (i / count) * Math.PI * 2;
-          const spd = (grand ? 215 : 155) + rand(-14, 14);
-          this.particles.push({
-            x, y,
-            vx: Math.cos(a) * spd,
-            vy: Math.sin(a) * spd,
-            size: rand(2.1, 3.4),
-            color: i % 4 === 0 ? "#ffffff" : palette[0],
-            alpha: 1,
-            life: rand(1.05, 1.5),
-            age: 0,
-            gravity: 52,
-            drag: 0.965,
-            twinkle: true,
-            trail: []
-          });
-        }
-      } else {
-        const isWillow = pattern === "willow";
-        const isChrys = pattern === "chrysanthemum";
-        const count = grand ? (isWillow ? 76 : 86) : 54;
-        for (let i = 0; i < count; i++) {
-          const a = Math.random() * Math.PI * 2;
-          const spd = rand(grand ? 60 : 40, grand ? 275 : 195);
-          const col = isWillow ? (i % 4 === 0 ? "#fff8dc" : CFG.theme.gold) : pick(palette);
-          this.particles.push({
-            x, y,
-            vx: Math.cos(a) * spd,
-            vy: Math.sin(a) * spd,
-            size: isWillow ? rand(1.8, 2.8) : rand(1.9, 3.4),
-            color: col,
-            alpha: 1,
-            life: isWillow ? rand(1.6, 2.25) : rand(0.95, 1.55),
-            age: 0,
-            gravity: isWillow ? 115 : 74,
-            drag: isWillow ? 0.955 : 0.968,
-            twinkle: isChrys || Math.random() < 0.45,
-            trail: []
-          });
-        }
-      }
-
-      audio.playFireworkPop(grand);
-    }
-
-    spawnSparkBurst(x, y, count = 20, color = CFG.theme.gold) {
-      for (let i = 0; i < count; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const spd = rand(45, 175);
-        this.particles.push({
-          x, y,
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          size: rand(1.5, 3.2),
-          color: i % 3 === 0 ? "#ffffff" : color,
-          alpha: 1,
-          life: rand(0.45, 0.9),
-          age: 0,
-          gravity: 90,
-          drag: 0.95,
-          twinkle: true,
-          trail: []
-        });
-      }
-    }
-
-    spawnTrailSpark(x, y, color = CFG.theme.blueSoft) {
-      if (prefersReducedMotion || this.particles.length > 900) return;
-      this.particles.push({
-        x: x + rand(-4, 4),
-        y: y + rand(-4, 4),
-        vx: rand(-18, 18),
-        vy: rand(4, 28),
-        size: rand(1.3, 2.8),
-        color,
-        alpha: 0.95,
-        life: rand(0.32, 0.62),
-        age: 0,
-        gravity: 25,
-        drag: 0.94,
-        twinkle: false,
-        trail: []
-      });
-    }
-
-    spawnConfetti(originX, originY, count = 75, spreadMode = "cannon") {
-      if (prefersReducedMotion) return;
-      const palette = [CFG.theme.gold, CFG.theme.goldBright, CFG.theme.purple, CFG.theme.blue, CFG.theme.rose, "#f8fafc"];
-      for (let i = 0; i < count; i++) {
-        const isRain = spreadMode === "rain";
-        this.confetti.push({
-          x: isRain ? rand(0, this.w) : originX + rand(-25, 25),
-          y: isRain ? rand(-40, -10) : originY + rand(-15, 15),
-          vx: isRain ? rand(-45, 45) : rand(-280, 280),
-          vy: isRain ? rand(85, 175) : rand(-420, -120),
-          w: rand(5, 10),
-          h: rand(3, 6),
-          color: pick(palette),
-          rot: rand(0, Math.PI * 2),
-          vRot: rand(-8, 8),
-          alpha: 1,
-          age: 0,
-          life: isRain ? rand(3.5, 5.5) : rand(2.2, 3.8),
-          swayPhase: rand(0, Math.PI * 2)
-        });
-      }
-      if (this.confetti.length > 260) {
-        this.confetti.splice(0, this.confetti.length - 260);
-      }
-    }
-
-    spawnShootingStar() {
-      if (prefersReducedMotion) return;
-      const startX = rand(this.w * 0.1, this.w * 0.92);
-      const startY = rand(this.h * 0.04, this.h * 0.28);
-      const angle = rand(Math.PI * 0.68, Math.PI * 0.84);
-      const spd = rand(520, 780);
-      this.shootingStars.push({
-        x: startX,
-        y: startY,
-        vx: Math.cos(angle) * spd,
-        vy: Math.abs(Math.sin(angle)) * spd * 0.65,
-        length: rand(95, 170),
-        age: 0,
-        life: rand(0.65, 1.05),
-        color: Math.random() < 0.5 ? CFG.theme.goldBright : CFG.theme.blueSoft
-      });
-    }
-
-    update(dt) {
-      const ctx = this.ctx;
-      ctx.clearRect(0, 0, this.w, this.h);
-
-      // Subtle atmospheric flash on firework detonation
-      if (this.flashAlpha > 0.004) {
-        ctx.save();
-        ctx.globalAlpha = this.flashAlpha;
-        ctx.fillStyle = this.flashColor;
-        ctx.fillRect(0, 0, this.w, this.h);
-        ctx.restore();
-        this.flashAlpha *= Math.pow(0.06, dt);
-      }
-
-      // Shooting stars
-      for (let i = this.shootingStars.length - 1; i >= 0; i--) {
-        const s = this.shootingStars[i];
-        s.age += dt;
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-        const p = s.age / s.life;
-        if (p >= 1) {
-          this.shootingStars.splice(i, 1);
-          continue;
-        }
-        const mag = Math.hypot(s.vx, s.vy) || 1;
-        const tx = s.x - (s.vx / mag) * s.length;
-        const ty = s.y - (s.vy / mag) * s.length;
-        const alpha = Math.sin(p * Math.PI);
-        const grad = ctx.createLinearGradient(s.x, s.y, tx, ty);
-        grad.addColorStop(0, `rgba(255,255,255,${alpha})`);
-        grad.addColorStop(0.25, s.color);
-        grad.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.save();
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 2.2;
-        ctx.lineCap = "round";
-        ctx.globalAlpha = alpha;
-        ctx.beginPath();
-        ctx.moveTo(s.x, s.y);
-        ctx.lineTo(tx, ty);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Rising firework shells
-      for (let i = this.shells.length - 1; i >= 0; i--) {
-        const sh = this.shells[i];
-        sh.progress += dt / sh.duration;
-        const ease = 1 - Math.pow(1 - Math.min(sh.progress, 1), 2.4);
-        sh.x = sh.startX + (sh.targetX - sh.startX) * ease;
-        sh.y = sh.startY + (sh.targetY - sh.startY) * ease;
-        sh.trail.push({ x: sh.x, y: sh.y });
-        if (sh.trail.length > 9) sh.trail.shift();
-
-        ctx.save();
-        for (let t = 0; t < sh.trail.length; t++) {
-          const pt = sh.trail[t];
-          ctx.globalAlpha = (t / sh.trail.length) * 0.72;
-          ctx.fillStyle = sh.color;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, 1.5 + (t / sh.trail.length) * 1.4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-
-        if (sh.progress >= 1) {
-          this.shells.splice(i, 1);
-          this.explodeShell(sh);
-        }
-      }
-
-      // Shockwave rings
-      for (let i = this.rings.length - 1; i >= 0; i--) {
-        const ring = this.rings[i];
-        ring.r += (ring.maxR - ring.r) * Math.min(1, dt * 6.5);
-        ring.alpha -= dt * 1.35;
-        if (ring.alpha <= 0) {
-          this.rings.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = ring.alpha;
-        ctx.strokeStyle = ring.color;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // Explosion & stardust particles
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      for (let i = this.particles.length - 1; i >= 0; i--) {
-        const p = this.particles[i];
-        p.age += dt;
-        if (p.age >= p.life) {
-          this.particles.splice(i, 1);
-          continue;
-        }
-        p.trail.push({ x: p.x, y: p.y });
-        if (p.trail.length > 4) p.trail.shift();
-
-        const dragFactor = Math.pow(p.drag, dt * 60);
-        p.vx *= dragFactor;
-        p.vy = p.vy * dragFactor + p.gravity * dt;
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-
-        const lifeRatio = 1 - p.age / p.life;
-        const flicker = p.twinkle ? (0.65 + 0.35 * Math.sin(p.age * 36 + i)) : 1;
-        const alpha = Math.max(0, lifeRatio * flicker);
-
-        if (p.trail.length > 1) {
-          ctx.globalAlpha = alpha * 0.42;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = p.size * 0.72;
-          ctx.beginPath();
-          ctx.moveTo(p.trail[0].x, p.trail[0].y);
-          ctx.lineTo(p.x, p.y);
-          ctx.stroke();
-        }
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (0.45 + lifeRatio * 0.55), 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
-
-      // Metallic Confetti
-      for (let i = this.confetti.length - 1; i >= 0; i--) {
-        const c = this.confetti[i];
-        c.age += dt;
-        if (c.age >= c.life || c.y > this.h + 40) {
-          this.confetti.splice(i, 1);
-          continue;
-        }
-        c.vy += 260 * dt;
-        c.vx *= Math.pow(0.975, dt * 60);
-        c.x += (c.vx + Math.sin(c.age * 4 + c.swayPhase) * 32) * dt;
-        c.y += c.vy * dt;
-        c.rot += c.vRot * dt;
-
-        const alpha = c.age > c.life * 0.72 ? (1 - (c.age - c.life * 0.72) / (c.life * 0.28)) : 1;
-        ctx.save();
-        ctx.translate(c.x, c.y);
-        ctx.rotate(c.rot);
-        ctx.scale(Math.cos(c.rot * 1.4), 1);
-        ctx.globalAlpha = Math.max(0, alpha);
-        ctx.fillStyle = c.color;
-        ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
-        ctx.restore();
-      }
-    }
-  }
-
-  /* ===================================================================
-     5. Festive Music & Gentle SFX Engine (Custom MP3 OR Web Audio Synth)
-     =================================================================== */
+  /* Audio Engine (Custom MP3 OR Built-in Cinematic Web Audio Soundtrack) */
   class AudioEngine {
     constructor() {
       this.ctx = null;
       this.master = null;
       this.customAudio = null;
-      this.isPlaying = false;
+      this.playing = false;
       this.loopTimer = null;
-      this.stepIndex = 0;
-      this.lastPopAt = 0;
-      // Warm cinematic New Year progression (MIDI note numbers)
+      this.bar = 0;
+      this.lastPop = 0;
       this.chords = [
-        [53, 57, 60, 64], // Fmaj7
-        [55, 59, 62, 64], // G6
-        [52, 55, 59, 62], // Em7
-        [57, 60, 64, 67], // Am7
-        [50, 53, 57, 60], // Dm7
-        [55, 59, 62, 65], // G7
-        [48, 52, 55, 59], // Cmaj7
-        [48, 55, 60, 64]  // C(add9)
+        [53, 57, 60, 64], [55, 59, 62, 64], [52, 55, 59, 62], [57, 60, 64, 67],
+        [50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59], [48, 55, 60, 64]
       ];
-      this.arpNotes = [
-        [72, 76, 79, 84],
-        [74, 79, 83, 86],
-        [71, 76, 79, 83],
-        [72, 76, 81, 84],
-        [69, 74, 77, 81],
-        [71, 74, 79, 83],
-        [72, 76, 79, 84],
-        [76, 79, 84, 88]
+      this.arps = [
+        [72, 76, 79, 84], [74, 79, 83, 86], [71, 76, 79, 83], [72, 76, 81, 84],
+        [69, 74, 77, 81], [71, 74, 79, 83], [72, 76, 79, 84], [76, 79, 84, 88]
       ];
     }
-
-    ensureContext() {
+    ensure() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
@@ -1000,932 +137,782 @@
         this.master.gain.value = state.musicEnabled ? CFG.music.volume : 0;
         this.master.connect(this.ctx.destination);
       }
-      if (this.ctx.state === "suspended") {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
       return this.ctx;
     }
-
     unlock() {
-      this.ensureContext();
+      this.ensure();
       if (CFG.music.enabledByDefault && !state.musicAutoStarted) {
         state.musicAutoStarted = true;
-        this.setMusicEnabled(true);
+        this.setEnabled(true);
       }
     }
-
-    setMusicEnabled(enabled) {
-      state.musicEnabled = enabled;
+    setEnabled(on) {
+      state.musicEnabled = on;
       if (CFG.music.customAudioUrl) {
         if (!this.customAudio) {
           this.customAudio = new Audio(CFG.music.customAudioUrl);
           this.customAudio.loop = true;
           this.customAudio.volume = CFG.music.volume;
           this.customAudio.addEventListener("error", () => {
-            console.warn("Custom audio failed to load; falling back to synthesized music.");
             CFG.music.customAudioUrl = "";
-            if (state.musicEnabled) this.startSynthLoop();
+            if (state.musicEnabled) this.startSynth();
           });
         }
-        if (enabled) {
-          this.customAudio.play().catch(() => {});
-        } else {
-          this.customAudio.pause();
-        }
+        if (on) this.customAudio.play().catch(() => {});
+        else this.customAudio.pause();
       } else {
-        const ctx = this.ensureContext();
+        const ctx = this.ensure();
         if (ctx && this.master) {
-          const now = ctx.currentTime;
-          this.master.gain.cancelScheduledValues(now);
-          this.master.gain.linearRampToValueAtTime(enabled ? CFG.music.volume : 0, now + 0.35);
+          const t = ctx.currentTime;
+          this.master.gain.cancelScheduledValues(t);
+          this.master.gain.linearRampToValueAtTime(on ? CFG.music.volume : 0, t + 0.35);
         }
-        if (enabled) {
-          this.startSynthLoop();
-        } else {
-          this.stopSynthLoop();
-        }
+        if (on) this.startSynth();
+        else this.stopSynth();
       }
       updateAudioUI();
     }
-
-    toggleMusic() {
-      this.ensureContext();
+    toggle() {
+      this.ensure();
       state.musicAutoStarted = true;
-      this.setMusicEnabled(!state.musicEnabled);
+      this.setEnabled(!state.musicEnabled);
     }
-
-    midiToFreq(m) {
-      return 440 * Math.pow(2, (m - 69) / 12);
-    }
-
-    startSynthLoop() {
-      if (this.isPlaying) return;
-      this.isPlaying = true;
+    freq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+    startSynth() {
+      if (this.playing) return;
+      this.playing = true;
       const playBar = () => {
-        if (!this.isPlaying || !state.musicEnabled) return;
-        const ctx = this.ensureContext();
+        if (!this.playing || !state.musicEnabled) return;
+        const ctx = this.ensure();
         if (!ctx || !this.master) return;
-        const barIdx = this.stepIndex % this.chords.length;
-        const chord = this.chords[barIdx];
-        const arp = this.arpNotes[barIdx];
+        const i = this.bar % this.chords.length;
         const now = ctx.currentTime + 0.04;
-
-        // Warm soft ambient pad chord
-        chord.forEach((note) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = this.midiToFreq(note);
-          gain.gain.setValueAtTime(0.0001, now);
-          gain.gain.linearRampToValueAtTime(0.032, now + 0.6);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
-          osc.connect(gain);
-          gain.connect(this.master);
-          osc.start(now);
-          osc.stop(now + 3.5);
+        this.chords[i].forEach((n) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "sine"; o.frequency.value = this.freq(n);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.03, now + 0.65);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 3.4);
+          o.connect(g); g.connect(this.master); o.start(now); o.stop(now + 3.5);
         });
-
-        // Sparkling music-box / celesta arpeggio
-        arp.forEach((note, i) => {
-          const start = now + i * 0.42;
-          const osc = ctx.createOscillator();
-          const osc2 = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = "triangle";
-          osc2.type = "sine";
-          const f = this.midiToFreq(note);
-          osc.frequency.value = f;
-          osc2.frequency.value = f * 2;
-
-          gain.gain.setValueAtTime(0.0001, start);
-          gain.gain.linearRampToValueAtTime(0.048, start + 0.03);
-          gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.5);
-
-          const g2 = ctx.createGain();
-          g2.gain.value = 0.25;
-          osc.connect(gain);
-          osc2.connect(g2);
-          g2.connect(gain);
-          gain.connect(this.master);
-          osc.start(start);
-          osc2.start(start);
-          osc.stop(start + 1.6);
-          osc2.stop(start + 1.6);
+        this.arps[i].forEach((n, k) => {
+          const st = now + k * 0.42;
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "triangle"; o.frequency.value = this.freq(n);
+          g.gain.setValueAtTime(0.0001, st);
+          g.gain.linearRampToValueAtTime(0.045, st + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, st + 1.55);
+          o.connect(g); g.connect(this.master); o.start(st); o.stop(st + 1.65);
         });
-
-        this.stepIndex++;
-        this.loopTimer = window.setTimeout(playBar, 3200);
+        this.bar++;
+        this.loopTimer = setTimeout(playBar, 3200);
       };
       playBar();
     }
-
-    stopSynthLoop() {
-      this.isPlaying = false;
-      if (this.loopTimer) {
-        clearTimeout(this.loopTimer);
-        this.loopTimer = null;
-      }
+    stopSynth() {
+      this.playing = false;
+      clearTimeout(this.loopTimer);
     }
-
-    playChime(freq = 784, duration = 0.45) {
+    chime(freq = 784, dur = 0.45) {
       if (!state.musicEnabled || !CFG.music.sfxEnabled) return;
-      const ctx = this.ensureContext();
-      if (!ctx || !this.master) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(freq, now);
-      osc.frequency.exponentialRampToValueAtTime(freq * 1.12, now + duration);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.09, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      osc.connect(gain);
-      gain.connect(this.master);
-      osc.start(now);
-      osc.stop(now + duration + 0.05);
+      const ctx = this.ensure(); if (!ctx || !this.master) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(freq, t);
+      o.frequency.exponentialRampToValueAtTime(freq * 1.12, t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.085, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
     }
-
-    playCelebrateChord() {
-      if (!state.musicEnabled || !CFG.music.sfxEnabled) return;
-      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
-        setTimeout(() => this.playChime(f, 0.7), idx * 75);
-      });
+    celebrateChord() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => setTimeout(() => this.chime(f, 0.72), i * 70));
     }
-
-    playCountdownTick(num) {
+    pop(grand = false) {
       if (!state.musicEnabled || !CFG.music.sfxEnabled) return;
-      const freq = num === 1 ? 880 : 440 + (5 - num) * 70;
-      this.playChime(freq, 0.55);
-    }
-
-    playFireworkPop(grand = false) {
-      if (!state.musicEnabled || !CFG.music.sfxEnabled) return;
-      const nowMs = performance.now();
-      if (nowMs - this.lastPopAt < 140) return;
-      this.lastPopAt = nowMs;
-      const ctx = this.ensureContext();
-      if (!ctx || !this.master) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(grand ? 130 : 170, now);
-      osc.frequency.exponentialRampToValueAtTime(42, now + 0.24);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(grand ? 0.08 : 0.04, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
-      osc.connect(gain);
-      gain.connect(this.master);
-      osc.start(now);
-      osc.stop(now + 0.28);
+      const now = performance.now();
+      if (now - this.lastPop < 145) return;
+      this.lastPop = now;
+      const ctx = this.ensure(); if (!ctx || !this.master) return;
+      const t = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(grand ? 132 : 172, t);
+      o.frequency.exponentialRampToValueAtTime(42, t + 0.24);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(grand ? 0.08 : 0.038, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.28);
     }
   }
 
-  /* ===================================================================
-     6. Optional Voice Narration Engine (Web Speech API)
-     =================================================================== */
+  /* Optional Voice Narration */
   const voice = {
     supported: () => "speechSynthesis" in window && "SpeechSynthesisUtterance" in window,
-    stop() {
-      if (this.supported()) {
-        try { window.speechSynthesis.cancel(); } catch (_) {}
-      }
-    },
+    stop() { if (this.supported()) try { window.speechSynthesis.cancel(); } catch (_) {} },
     speak(text, force = false) {
-      if (!this.supported()) return;
-      if (!state.voiceEnabled && !force) return;
+      if (!this.supported() || (!state.voiceEnabled && !force)) return;
       this.stop();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.rate = CFG.music.voiceRate || 1.02;
-      utter.pitch = CFG.music.voicePitch || 1.1;
-      utter.volume = 0.85;
-      try {
-        window.speechSynthesis.speak(utter);
-      } catch (_) {}
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = CFG.music.voiceRate || 1.0;
+      u.pitch = CFG.music.voicePitch || 1.1;
+      u.volume = 0.85;
+      try { window.speechSynthesis.speak(u); } catch (_) {}
     }
   };
 
-  /* ===================================================================
-     7. Mini Drone Guide Controller ("Nova")
-     =================================================================== */
-  class DroneController {
-    constructor() {
-      this.x = -240;
-      this.y = 120;
-      this.rot = 0;
-      this.scale = 1;
-      this.isOrbiting = false;
-      this.orbitAngle = 0;
-      this.pointerTarget = null;
-      this.moodResetTimer = null;
-      this.activeTweenRaf = null;
-      this.trailTick = 0;
-      this.render();
+  /* Three.js 3D Starfield + Floating Crystal Stars (with Canvas2D fallback) */
+  class SkyEngine {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.targetCamZ = 620;
+      this.mode = "none";
+      this.init();
     }
-
-    setLed(text) {
-      if (dom.droneLedText) {
-        dom.droneLedText.textContent = String(text).slice(0, 6);
+    init() {
+      if (typeof window.THREE !== "undefined") {
+        try {
+          this.initThree();
+          this.mode = "three";
+          return;
+        } catch (_) {}
       }
+      this.init2D();
+      this.mode = "2d";
     }
+    initThree() {
+      const THREE = window.THREE;
+      this.scene = new THREE.Scene();
+      this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 3000);
+      this.camera.position.z = 620;
+      this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, alpha: true, antialias: false });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      this.renderer.setSize(window.innerWidth, window.innerHeight, false);
 
-    setMood(mood, revertMs = 0) {
-      dom.droneRig.setAttribute("data-mood", mood);
-      clearTimeout(this.moodResetTimer);
-      if (revertMs > 0) {
-        this.moodResetTimer = setTimeout(() => {
-          dom.droneRig.setAttribute("data-mood", state.step6Phase === "finale" ? "love" : "happy");
-        }, revertMs);
+      const tex = this.circleTex();
+      const n = window.innerWidth < 680 ? 900 : 1800;
+      const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+      const pal = [new THREE.Color(0xffffff), new THREE.Color(CFG.theme.goldBright), new THREE.Color(CFG.theme.blueSoft), new THREE.Color(0xd8b4fe)];
+      for (let i = 0; i < n; i++) {
+        pos[i * 3] = rand(-1180, 1180); pos[i * 3 + 1] = rand(-880, 880); pos[i * 3 + 2] = rand(-1300, 450);
+        const c = pick(pal); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
-    }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      this.stars = new THREE.Points(g, new THREE.PointsMaterial({
+        size: 3.4, map: tex, vertexColors: true, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending
+      }));
+      this.scene.add(this.stars);
 
-    setBeaconColor(color) {
-      if (dom.droneBeaconDot) dom.droneBeaconDot.setAttribute("fill", color);
-      dom.droneRig.style.setProperty("--drone-glow", color + "55");
-    }
-
-    say(message, ledText = null, speakNow = true) {
-      currentDroneMessage = message;
-      if (ledText) this.setLed(ledText);
-      clearTimeout(bubbleTypeTimer);
-      dom.droneBubble.classList.add("is-visible");
-
-      if (prefersReducedMotion) {
-        dom.droneBubbleText.textContent = message;
-      } else {
-        dom.droneBubbleText.textContent = "";
-        let i = 0;
-        const typeStep = () => {
-          i += 2;
-          dom.droneBubbleText.textContent = message.slice(0, i);
-          if (i < message.length) {
-            bubbleTypeTimer = setTimeout(typeStep, 18);
-          }
-        };
-        typeStep();
-      }
-      if (speakNow) voice.speak(message);
-    }
-
-    spin() {
-      dom.droneUnit.classList.remove("is-spinning");
-      void dom.droneUnit.offsetWidth;
-      dom.droneUnit.classList.add("is-spinning");
-      const r = dom.droneUnit.getBoundingClientRect();
-      fx.spawnSparkBurst(r.left + r.width / 2, r.top + r.height / 2, 24, CFG.theme.gold);
-      this.setMood("excited", 1600);
-      setTimeout(() => dom.droneUnit.classList.remove("is-spinning"), 950);
-    }
-
-    setPointerTarget(selector) {
-      this.pointerTarget = selector ? $(selector) : null;
-      this.updatePointer();
-    }
-
-    getAnchorForStep(step) {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const mobile = vw < 680;
-      const rigW = dom.droneRig.offsetWidth || (mobile ? 84 : 124);
-      const rigH = dom.droneRig.offsetHeight || (mobile ? 64 : 94);
-
-      if (mobile) {
-        // Keep Nova prominently visible in the upper-left corner zone so text & buttons stay clear
-        return {
-          x: 14,
-          y: 66,
-          bubblePos: "right"
-        };
-      }
-
-      switch (step) {
-        case 1:
-          return { x: vw * 0.5 - rigW * 0.5 - 150, y: Math.max(88, vh * 0.14), bubblePos: "right" };
-        case 2:
-          return { x: clamp(vw * 0.1, 24, 150), y: clamp(vh * 0.18, 86, 170), bubblePos: "right" };
-        case 3:
-          return { x: clamp(vw * 0.04, 18, 64), y: clamp(vh * 0.16, 84, 140), bubblePos: "right" };
-        case 4:
-          return { x: clamp(vw - rigW - 34, vw * 0.72, vw - 150), y: clamp(vh * 0.17, 84, 150), bubblePos: "left" };
-        case 5:
-          return { x: clamp(vw * 0.12, 26, 180), y: clamp(vh * 0.34, 110, vh - rigH - 120), bubblePos: "right" };
-        case 6:
-        default:
-          return { x: clamp(vw * 0.06, 22, 110), y: clamp(vh * 0.28, 92, vh - rigH - 120), bubblePos: "right" };
-      }
-    }
-
-    flyToStep(step, duration = 1.15) {
-      this.stopOrbit();
-      const anchor = this.getAnchorForStep(step);
-      dom.droneBubble.setAttribute("data-pos", anchor.bubblePos);
-      this.flyTo(anchor.x, anchor.y, duration);
-    }
-
-    flyTo(tx, ty, duration = 1.05) {
-      if (this.activeTweenRaf) cancelAnimationFrame(this.activeTweenRaf);
-      const sx = this.x;
-      const sy = this.y;
-      const dx = tx - sx;
-      const tilt = clamp(dx * 0.045, -18, 18);
-
-      if (prefersReducedMotion) {
-        this.x = tx;
-        this.y = ty;
-        this.rot = 0;
-        this.render();
-        return;
-      }
-
-      if (hasGSAP()) {
-        window.gsap.killTweensOf(this);
-        window.gsap.to(this, {
-          x: tx,
-          y: ty,
-          duration,
-          ease: "power3.inOut",
-          onUpdate: () => {
-            this.render();
-            this.trailTick++;
-            if (this.trailTick % 2 === 0) {
-              const rigW = dom.droneRig.offsetWidth || 100;
-              const rigH = dom.droneRig.offsetHeight || 80;
-              fx.spawnTrailSpark(this.x + rigW / 2, this.y + rigH * 0.72, pick([CFG.theme.blueSoft, CFG.theme.gold, "#c084fc"]));
-            }
-          },
-          onComplete: () => {
-            this.updatePointer();
-          }
+      // 3D floating golden/violet crystal octahedrons
+      this.crystals = [];
+      const cGeo = new THREE.OctahedronGeometry(10, 0);
+      for (let i = 0; i < (window.innerWidth < 680 ? 8 : 14); i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0xffd166 : 0xa855f7,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.24
         });
-        window.gsap.to(this, {
-          rot: tilt,
-          duration: duration * 0.35,
-          ease: "power2.out",
-          onComplete: () => {
-            window.gsap.to(this, { rot: 0, duration: duration * 0.65, ease: "elastic.out(1, 0.55)" });
-          }
-        });
+        const mesh = new THREE.Mesh(cGeo, mat);
+        mesh.position.set(rand(-520, 520), rand(-300, 300), rand(-380, 180));
+        mesh.scale.setScalar(rand(0.55, 1.4));
+        mesh.userData = { speed: rand(0.25, 0.75), baseY: mesh.position.y, phase: rand(0, 6.28) };
+        this.crystals.push(mesh);
+        this.scene.add(mesh);
+      }
+    }
+    circleTex() {
+      const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(32, 32, 1, 32, 32, 32);
+      g.addColorStop(0, "#fff"); g.addColorStop(0.35, "rgba(255,255,255,0.72)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+      return new window.THREE.CanvasTexture(c);
+    }
+    init2D() {
+      this.ctx = this.canvas.getContext("2d");
+      this.resize2D();
+      const cols = ["#fff", CFG.theme.goldBright, CFG.theme.blueSoft, "#d8b4fe"];
+      this.stars2d = Array.from({ length: window.innerWidth < 680 ? 140 : 280 }, () => ({
+        x: Math.random(), y: Math.random(), r: rand(0.6, 2.2), a: rand(0.28, 0.95), p: rand(0, 6.28), s: rand(0.8, 2.4), c: pick(cols)
+      }));
+    }
+    resize2D() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = Math.floor(window.innerWidth * dpr);
+      this.canvas.height = Math.floor(window.innerHeight * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize() {
+      if (this.mode === "three") {
+        this.camera.aspect = window.innerWidth / window.innerHeight;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+      } else this.resize2D();
+    }
+    setDepthForScene(scene) {
+      this.targetCamZ = scene === 7 ? 420 : 630 - (scene - 1) * 32;
+    }
+    update(dt, t) {
+      const nx = state.mouseX / window.innerWidth - 0.5;
+      const ny = state.mouseY / window.innerHeight - 0.5;
+      if (this.mode === "three") {
+        this.camera.position.x += (nx * 68 - this.camera.position.x) * 0.035;
+        this.camera.position.y += (-ny * 44 - this.camera.position.y) * 0.035;
+        this.camera.position.z += (this.targetCamZ - this.camera.position.z) * 0.025;
+        this.camera.lookAt(0, 0, 0);
+        if (!prefersReducedMotion) {
+          this.stars.rotation.y = t * 0.012;
+          this.crystals.forEach((m) => {
+            m.rotation.x += dt * 0.35 * m.userData.speed;
+            m.rotation.y += dt * 0.48 * m.userData.speed;
+            m.position.y = m.userData.baseY + Math.sin(t * m.userData.speed + m.userData.phase) * 18;
+          });
+        }
+        this.renderer.render(this.scene, this.camera);
       } else {
-        const startTime = performance.now();
-        const durMs = duration * 1000;
-        const step = (now) => {
-          const p = Math.min(1, (now - startTime) / durMs);
-          const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-          this.x = sx + (tx - sx) * ease;
-          this.y = sy + (ty - sy) * ease - Math.sin(p * Math.PI) * 32;
-          this.rot = tilt * Math.sin(p * Math.PI);
-          this.render();
-          if (p % 0.04 < 0.025) {
-            fx.spawnTrailSpark(this.x + 56, this.y + 62, CFG.theme.blueSoft);
-          }
-          if (p < 1) {
-            this.activeTweenRaf = requestAnimationFrame(step);
-          } else {
-            this.rot = 0;
-            this.render();
-            this.updatePointer();
-          }
-        };
-        this.activeTweenRaf = requestAnimationFrame(step);
+        const w = window.innerWidth, h = window.innerHeight;
+        this.ctx.clearRect(0, 0, w, h);
+        for (const s of this.stars2d) {
+          this.ctx.globalAlpha = prefersReducedMotion ? s.a : s.a * (0.62 + 0.38 * Math.sin(t * s.s + s.p));
+          this.ctx.fillStyle = s.c;
+          this.ctx.beginPath();
+          this.ctx.arc(s.x * w - nx * 18, s.y * h - ny * 14, s.r, 0, Math.PI * 2);
+          this.ctx.fill();
+        }
+        this.ctx.globalAlpha = 1;
       }
-    }
-
-    startOrbit() {
-      this.isOrbiting = true;
-      this.orbitAngle = -Math.PI / 2;
-      dom.droneBubble.setAttribute("data-pos", window.innerWidth < 680 ? "bottom" : "top");
-      this.setMood("love");
-      this.setLed("2027");
-      this.setBeaconColor(CFG.theme.gold);
-      this.pointerTarget = null;
-      this.updatePointer();
-    }
-
-    stopOrbit() {
-      this.isOrbiting = false;
-      this.scale = 1;
-    }
-
-    updateOrbit(dt) {
-      if (!this.isOrbiting) return;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const rigW = dom.droneRig.offsetWidth || 100;
-      const rigH = dom.droneRig.offsetHeight || 80;
-      const rx = Math.min(vw * 0.36, 360);
-      const ry = Math.min(vh * 0.25, 195);
-      const cx = vw / 2 - rigW / 2;
-      const cy = vh * 0.44 - rigH / 2;
-
-      this.orbitAngle += dt * (prefersReducedMotion ? 0.35 : 0.92);
-      this.x = cx + Math.cos(this.orbitAngle) * rx;
-      this.y = cy + Math.sin(this.orbitAngle) * ry;
-      this.rot = Math.sin(this.orbitAngle) * 10;
-      this.scale = 0.88 + (Math.sin(this.orbitAngle) + 1) * 0.14;
-      this.render();
-
-      this.trailTick++;
-      if (this.trailTick % 2 === 0) {
-        fx.spawnTrailSpark(
-          this.x + rigW / 2,
-          this.y + rigH / 2,
-          pick([CFG.theme.gold, CFG.theme.purple, CFG.theme.blueSoft, CFG.theme.rose])
-        );
-      }
-    }
-
-    updateEyes() {
-      if (!dom.dronePupilLeft || !dom.dronePupilRight) return;
-      const r = dom.droneUnit.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const angle = Math.atan2(state.mouseY - cy, state.mouseX - cx);
-      const dist = Math.min(3.5, Math.hypot(state.mouseX - cx, state.mouseY - cy) / 90);
-      const dx = Math.cos(angle) * dist;
-      const dy = Math.sin(angle) * dist;
-      dom.dronePupilLeft.setAttribute("transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
-      dom.dronePupilRight.setAttribute("transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
-    }
-
-    updatePointer() {
-      if (!this.pointerTarget || this.isOrbiting || window.innerWidth < 680 || this.pointerTarget.offsetParent === null) {
-        dom.dronePointer.classList.remove("is-visible");
-        return;
-      }
-      const dr = dom.droneUnit.getBoundingClientRect();
-      const tr = this.pointerTarget.getBoundingClientRect();
-      const dx = (tr.left + tr.width / 2) - (dr.left + dr.width / 2);
-      const dy = (tr.top + tr.height / 2) - (dr.top + dr.height / 2);
-      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
-      dom.dronePointer.style.transform = `rotate(${deg.toFixed(1)}deg)`;
-      dom.dronePointer.classList.add("is-visible");
-    }
-
-    render() {
-      dom.droneRig.style.transform = `translate3d(${this.x.toFixed(1)}px, ${this.y.toFixed(1)}px, 0) rotate(${this.rot.toFixed(1)}deg) scale(${this.scale.toFixed(2)})`;
     }
   }
 
-  /* ===================================================================
-     8. Step Navigation & Section Choreography
-     =================================================================== */
-  function clearStepTimers() {
-    typewriterTimers.forEach((id) => clearTimeout(id));
-    typewriterTimers = [];
-    if (countdownInterval) {
-      clearInterval(countdownInterval);
-      countdownInterval = null;
-    }
-    if (finaleSalvoTimer) {
-      clearInterval(finaleSalvoTimer);
-      finaleSalvoTimer = null;
-    }
-    if (ambientFireworkTimer) {
-      clearInterval(ambientFireworkTimer);
-      ambientFireworkTimer = null;
-    }
-    if (shootingStarTimer) {
-      clearInterval(shootingStarTimer);
-      shootingStarTimer = null;
-    }
-    if (autoAdvanceTimer) {
-      clearTimeout(autoAdvanceTimer);
-      autoAdvanceTimer = null;
+  /* Hydrate Theme, Progress, Headline, Wishes, Easter Egg Stars */
+  function hydrateUI() {
+    const r = document.documentElement.style;
+    const t = CFG.theme;
+    r.setProperty("--bg-deep", t.bgDeep); r.setProperty("--bg-mid", t.bgMid);
+    r.setProperty("--gold", t.gold); r.setProperty("--gold-bright", t.goldBright);
+    r.setProperty("--purple", t.purple); r.setProperty("--blue", t.blue);
+    r.setProperty("--blue-soft", t.blueSoft); r.setProperty("--silver", t.silver);
+    r.setProperty("--rose", t.rose);
+    document.title = CFG.siteTitle;
+
+    $$("[data-config]").forEach((el) => {
+      const v = getByPath(CFG, el.getAttribute("data-config"));
+      if (typeof v === "string") el.textContent = v;
+    });
+
+    // 7 Progress dots
+    CFG.labels.steps.forEach((lbl, i) => {
+      const num = i + 1;
+      const dot = document.createElement("button");
+      dot.type = "button";
+      dot.className = "progress-dot" + (num === 1 ? " is-active" : "");
+      dot.dataset.goto = String(num);
+      dot.dataset.label = `${num}. ${lbl}`;
+      dot.setAttribute("aria-label", `Go to scene ${num}: ${lbl}`);
+      dot.addEventListener("click", () => {
+        audio.unlock();
+        audio.chime(660);
+        if (num === 7) startScene7Countdown();
+        else goToScene(num);
+      });
+      dom.progressNav.appendChild(dot);
+    });
+
+    // Scene 2 3D golden letters
+    dom.welcomeWords.innerHTML = "";
+    CFG.welcome.headline.split(" ").forEach((w) => {
+      const ws = document.createElement("span");
+      ws.className = "welcome-word";
+      for (const ch of w) {
+        const ls = document.createElement("span");
+        ls.className = "welcome-letter";
+        ls.textContent = ch;
+        ws.appendChild(ls);
+      }
+      dom.welcomeWords.appendChild(ws);
+    });
+
+    // Scene 4 Night Garden 6 flipping wish cards
+    dom.wishesGrid.innerHTML = "";
+    CFG.wishes.items.forEach((wish) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "wish-flip-card";
+      card.setAttribute("role", "listitem");
+      card.style.setProperty("--wish-accent", wish.accent);
+      card.innerHTML = `
+        <div class="wish-flip-inner">
+          <div class="wish-face wish-front glass-card">
+            <span class="wish-icon">${wish.icon}</span>
+            <h3 class="wish-title">${wish.title}</h3>
+            <span class="wish-open-hint">${wish.frontHint}</span>
+          </div>
+          <div class="wish-face wish-back glass-card">
+            <span class="wish-mini-label">${wish.icon} ${wish.title}</span>
+            <p class="wish-msg">${wish.message}</p>
+          </div>
+        </div>
+      `;
+      card.addEventListener("click", () => {
+        audio.unlock();
+        card.classList.toggle("is-flipped");
+        const rect = card.getBoundingClientRect();
+        fx.spawnSparkBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 22, wish.accent);
+        audio.chime(card.classList.contains("is-flipped") ? 880 : 620);
+        if (card.classList.contains("is-flipped")) {
+          drone.flyNearElement(card, rect.left > window.innerWidth / 2 ? "left" : "right");
+          drone.setMood("excited", 1600);
+          fx.launchFirework(rand(window.innerWidth * 0.16, window.innerWidth * 0.84), rand(window.innerHeight * 0.12, window.innerHeight * 0.34), "ring", [wish.accent, CFG.theme.goldBright]);
+        }
+      });
+      dom.wishesGrid.appendChild(card);
+    });
+
+    // Hidden Easter Egg Stars
+    const starCoords = [
+      { left: "14%", top: "24%" },
+      { left: "86%", top: "28%" },
+      { left: "80%", top: "76%" },
+      { left: "11%", top: "74%" }
+    ];
+    dom.easterLayer.innerHTML = "";
+    CFG.easterEggs.forEach((msg, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "egg-star";
+      btn.style.left = starCoords[i % starCoords.length].left;
+      btn.style.top = starCoords[i % starCoords.length].top;
+      btn.setAttribute("aria-label", `Hidden star message ${i + 1}`);
+      btn.textContent = "✦";
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        audio.unlock();
+        audio.chime(1046.5, 0.55);
+        btn.classList.add("is-found");
+        fx.spawnSparkBurst(e.clientX, e.clientY, 26, CFG.theme.goldBright);
+        showToast(msg);
+      });
+      dom.easterLayer.appendChild(btn);
+    });
+
+    initLanterns();
+    updateAudioUI();
+    updateVoiceUI();
+  }
+
+  function showToast(msg, durationMs = 4200) {
+    clearTimeout(timers.toast);
+    dom.eggToast.textContent = msg;
+    dom.eggToast.hidden = false;
+    timers.toast = setTimeout(() => { dom.eggToast.hidden = true; }, durationMs);
+  }
+
+  function initLanterns() {
+    if (prefersReducedMotion) return;
+    dom.lanternLayer.innerHTML = "";
+    const colors = [CFG.theme.gold, CFG.theme.purple, CFG.theme.blue, CFG.theme.goldBright];
+    for (let i = 0; i < (window.innerWidth < 680 ? 12 : 20); i++) {
+      const o = document.createElement("span");
+      o.className = "floating-orb";
+      const sz = rand(5, 13);
+      o.style.width = `${sz}px`; o.style.height = `${sz}px`;
+      o.style.left = `${rand(2, 98)}%`;
+      o.style.setProperty("--orb-color", pick(colors));
+      o.style.setProperty("--orb-opacity", rand(0.28, 0.6).toFixed(2));
+      o.style.setProperty("--orb-drift", `${rand(-65, 65).toFixed(0)}px`);
+      o.style.animationDuration = `${rand(14, 28).toFixed(1)}s`;
+      o.style.animationDelay = `${rand(-24, 0).toFixed(1)}s`;
+      dom.lanternLayer.appendChild(o);
     }
   }
 
-  function updateProgressHUD(step) {
-    document.body.setAttribute("data-step", String(step));
-    const pct = ((step - 1) / (state.totalSteps - 1)) * 100;
-    dom.progressFill.style.width = `${pct}%`;
+  function spawnBackgroundPhotos(opacityClass = "is-soft") {
+    const photos = gallery.getPhotos();
+    dom.bgPhotos.className = `floating-photos-bg ${opacityClass}`;
+    dom.bgPhotos.innerHTML = photos.slice(0, 8).map((p, i) => `
+      <img src="${p.src}" alt="" class="bg-drift-photo" style="--bx:${(i * 13 + 6) % 88}%;--bdur:${(18 + (i % 4) * 5)}s;--bdel:${(-i * 3.1).toFixed(1)}s;--bdeg:${(i % 2 === 0 ? -8 : 8)}deg;" />
+    `).join("");
+  }
 
-    $$(".progress-dot").forEach((dot, idx) => {
-      const n = idx + 1;
-      dot.classList.toggle("is-active", n === step);
-      dot.classList.toggle("is-complete", n < step);
+  function clearBackgroundPhotos() {
+    dom.bgPhotos.innerHTML = "";
+  }
+
+  /* Clear Timers */
+  function clearSceneTimers() {
+    timers.type.forEach(clearTimeout);
+    timers.type = [];
+    clearInterval(timers.countdown);
+    clearInterval(timers.finale);
+    clearInterval(timers.ambientFw);
+    clearInterval(timers.shooting);
+    drone.clearDialogueQueue();
+    gallery.stopTimers();
+  }
+
+  /* Scene Switcher */
+  function updateProgress(scene) {
+    document.body.setAttribute("data-scene", String(scene));
+    dom.progressFill.style.width = `${((scene - 1) / (state.totalScenes - 1)) * 100}%`;
+    $$(".progress-dot").forEach((d, i) => {
+      const n = i + 1;
+      d.classList.toggle("is-active", n === scene);
+      d.classList.toggle("is-complete", n < scene);
     });
   }
 
-  function goToStep(targetStep) {
-    const step = clamp(targetStep, 1, state.totalSteps);
+  function goToScene(target) {
+    const scene = clamp(target, 1, state.totalScenes);
     if (state.isTransitioning) return;
+    clearSceneTimers();
+    document.body.classList.remove("finale-active", "peaceful-mode");
+    clearBackgroundPhotos();
 
-    clearStepTimers();
-    document.body.classList.remove("finale-active");
-    const prevEl = dom.sections.find((s) => Number(s.dataset.stepIndex) === state.currentStep);
-    const nextEl = dom.sections.find((s) => Number(s.dataset.stepIndex) === step);
-    if (!nextEl) return;
+    const prev = dom.sections.find((s) => Number(s.dataset.sceneIndex) === state.scene);
+    const next = dom.sections.find((s) => Number(s.dataset.sceneIndex) === scene);
+    if (!next) return;
 
-    state.currentStep = step;
-    updateProgressHUD(step);
-    sky.setStepDepth(step);
-    drone.flyToStep(step, 1.1);
+    state.scene = scene;
+    updateProgress(scene);
+    sky.setDepthForScene(scene);
+    if (scene !== 7) drone.flyToScene(scene, 1.05);
 
-    const revealNext = () => {
-      dom.sections.forEach((s) => {
-        s.hidden = s !== nextEl;
-        s.classList.toggle("is-active", s === nextEl);
-      });
+    const showNext = () => {
+      dom.sections.forEach((s) => { s.hidden = s !== next; s.classList.toggle("is-active", s === next); });
       window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
-      if (hasGSAP()) {
-        window.gsap.fromTo(
-          nextEl,
-          { opacity: 0, y: 26, scale: 0.985 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "power3.out" }
-        );
-      }
+      if (hasGSAP()) window.gsap.fromTo(next, { opacity: 0, y: 24, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.65, ease: "power3.out" });
       state.isTransitioning = false;
-      enterStep(step);
+      enterScene(scene);
     };
 
-    if (prevEl && prevEl !== nextEl && hasGSAP()) {
+    if (prev && prev !== next && hasGSAP()) {
       state.isTransitioning = true;
-      window.gsap.to(prevEl, {
-        opacity: 0,
-        y: -22,
-        duration: 0.34,
-        ease: "power2.in",
-        onComplete: revealNext
-      });
-    } else {
-      revealNext();
-    }
+      window.gsap.to(prev, { opacity: 0, y: -20, duration: 0.34, ease: "power2.in", onComplete: showNext });
+    } else showNext();
   }
 
-  function enterStep(step) {
-    // Periodic subtle shooting stars across all steps
-    shootingStarTimer = setInterval(() => {
-      if (Math.random() < (step === 4 ? 0.9 : 0.45)) {
-        fx.spawnShootingStar();
-      }
-    }, step === 4 ? 1900 : 4800);
+  function enterScene(scene) {
+    fx.setSceneEffects({
+      snow: true,
+      butterflies: scene === 4,
+      hearts: scene === 6 || scene === 7
+    });
 
-    switch (step) {
+    timers.shooting = setInterval(() => {
+      if (Math.random() < (scene === 4 || scene === 7 ? 0.85 : 0.45)) fx.spawnShootingStar();
+    }, scene === 4 ? 2200 : 4800);
+
+    switch (scene) {
       case 1:
         drone.setBeaconColor(CFG.theme.blue);
         drone.setMood("happy");
-        drone.say(CFG.intro.droneMessage, CFG.intro.droneLed);
-        drone.setPointerTarget("#start-journey-btn");
-        ambientFireworkTimer = setInterval(() => {
-          fx.launchFirework(rand(window.innerWidth * 0.12, window.innerWidth * 0.88), rand(window.innerHeight * 0.12, window.innerHeight * 0.36));
-        }, 4200);
+        drone.saySequence(CFG.opening.droneLines, CFG.opening.droneLed, CFG.timing.openingLineIntervalMs);
+        drone.setPointerTarget("#start-magic-btn");
         break;
 
       case 2:
         drone.setBeaconColor(CFG.theme.gold);
         drone.setMood("excited");
-        drone.say(CFG.welcome.droneMessage, CFG.welcome.droneLed);
-        drone.setPointerTarget("#step-2 .btn-next");
-        animateWelcomeHeadline();
+        drone.saySequence(CFG.welcome.droneLines, CFG.welcome.droneLed, 3200);
+        drone.setPointerTarget("#scene-2 .btn-next");
+        if (hasGSAP()) {
+          window.gsap.fromTo(".welcome-letter", { opacity: 0, y: 40, rotateX: -72, scale: 0.8 }, { opacity: 1, y: 0, rotateX: 0, scale: 1, duration: 0.72, stagger: 0.04, ease: "back.out(1.6)" });
+        }
         setTimeout(() => drone.spin(), 450);
-        fx.spawnConfetti(window.innerWidth * 0.5, window.innerHeight * 0.25, 65, "rain");
-        fx.launchFirework(window.innerWidth * 0.24, window.innerHeight * 0.22, "peony", [CFG.theme.gold, CFG.theme.goldBright, "#fff"]);
-        fx.launchFirework(window.innerWidth * 0.76, window.innerHeight * 0.24, "ring", [CFG.theme.purple, CFG.theme.goldBright]);
-        ambientFireworkTimer = setInterval(() => {
-          fx.launchFirework(rand(window.innerWidth * 0.14, window.innerWidth * 0.86), rand(window.innerHeight * 0.12, window.innerHeight * 0.38));
-        }, 2800);
+        fx.spawnConfetti(window.innerWidth / 2, window.innerHeight * 0.25, 75, "rain");
+        fx.launchFirework(window.innerWidth * 0.22, window.innerHeight * 0.2, "willow", [CFG.theme.gold, CFG.theme.goldBright]);
+        fx.launchFirework(window.innerWidth * 0.78, window.innerHeight * 0.22, "double-ring", [CFG.theme.purple, CFG.theme.gold]);
+        timers.ambientFw = setInterval(() => fx.launchFirework(undefined, undefined, null, null, false), 2600);
         break;
 
       case 3:
+        gallery.render();
         drone.setBeaconColor(CFG.theme.purple);
         drone.setMood("happy");
-        drone.say(CFG.memories.droneMessage, CFG.memories.droneLed);
-        drone.setPointerTarget("#step-3 .btn-next");
-        if (hasGSAP()) {
-          window.gsap.fromTo(
-            "#memory-grid .memory-card",
-            { opacity: 0, y: 34, scale: 0.94 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.65, stagger: 0.09, ease: "back.out(1.2)" }
-          );
-        }
-        ambientFireworkTimer = setInterval(() => {
-          fx.launchFirework(rand(window.innerWidth * 0.12, window.innerWidth * 0.88), rand(window.innerHeight * 0.1, window.innerHeight * 0.3));
-        }, 5200);
+        drone.saySequence(CFG.gallery.droneLines, CFG.gallery.droneLed, 3400);
+        drone.setPointerTarget("#scene-3 .btn-next");
+        timers.ambientFw = setInterval(() => fx.launchFirework(undefined, rand(60, 220), "peony"), 5400);
         break;
 
       case 4:
         drone.setBeaconColor(CFG.theme.blueSoft);
-        drone.setMood("excited", 2200);
+        drone.setMood("curious");
         drone.say(CFG.wishes.droneMessage, CFG.wishes.droneLed);
-        drone.setPointerTarget("#step-4 .btn-next");
-        fx.spawnShootingStar();
-        if (hasGSAP()) {
-          window.gsap.fromTo(
-            "#wishes-grid .wish-card",
-            { opacity: 0, y: 28, scale: 0.95 },
-            { opacity: 1, y: 0, scale: 1, duration: 0.6, stagger: 0.1, ease: "power3.out" }
-          );
-        }
-        ambientFireworkTimer = setInterval(() => {
-          fx.launchFirework(rand(window.innerWidth * 0.12, window.innerWidth * 0.88), rand(window.innerHeight * 0.12, window.innerHeight * 0.35), pick(["ring", "willow", "peony"]));
-        }, 3100);
+        drone.setPointerTarget("#scene-4 .btn-next");
+        timers.ambientFw = setInterval(() => fx.launchFirework(undefined, rand(60, 240), "ring"), 3800);
         break;
 
       case 5:
         drone.setBeaconColor(CFG.theme.gold);
-        if (state.giftOpened) {
-          drone.setMood("excited");
-          drone.say(CFG.surprise.droneMessageAfter, CFG.surprise.droneLedAfter);
-          drone.setPointerTarget("#surprise-continue-btn");
+        if (state.boxOpened) {
+          drone.setMood("love");
+          drone.say(CFG.memoryBox.droneAfter, CFG.memoryBox.droneLedAfter);
+          drone.setPointerTarget("#box-continue-btn");
         } else {
           drone.setMood("curious");
-          drone.say(CFG.surprise.droneMessageBefore, CFG.surprise.droneLedBefore);
+          drone.say(CFG.memoryBox.droneBefore, CFG.memoryBox.droneLedBefore);
           drone.setPointerTarget("#gift-box-btn");
         }
-        ambientFireworkTimer = setInterval(() => {
-          fx.launchFirework(rand(window.innerWidth * 0.14, window.innerWidth * 0.86), rand(window.innerHeight * 0.12, window.innerHeight * 0.32));
-        }, 4200);
+        timers.ambientFw = setInterval(() => fx.launchFirework(undefined, rand(60, 240)), 4400);
         break;
 
       case 6:
-        startStep6Letter();
+        document.body.classList.add("peaceful-mode");
+        if (state.envelopeOpened) {
+          showOpenLetter(state.letterFinished);
+        } else {
+          dom.envelopeStage.hidden = false;
+          dom.letterOpenWrap.hidden = true;
+          dom.envelopeHint.hidden = false;
+          drone.setBeaconColor(CFG.theme.rose);
+          drone.setMood("love");
+          drone.say(CFG.letter.droneEnvelope, CFG.letter.droneLed);
+          drone.setPointerTarget("#envelope-btn");
+        }
         break;
     }
-
-    setTimeout(() => drone.updatePointer(), 1200);
   }
 
-  function animateWelcomeHeadline() {
-    if (!hasGSAP()) return;
-    window.gsap.fromTo(
-      ".welcome-letter",
-      { opacity: 0, y: 38, rotateX: -70, scale: 0.8 },
-      { opacity: 1, y: 0, rotateX: 0, scale: 1, duration: 0.72, stagger: 0.04, ease: "back.out(1.6)" }
-    );
-  }
-
-  /* ===================================================================
-     9. Step 3 Lightbox Modal
-     =================================================================== */
-  function openLightbox(idx) {
-    state.lightboxIndex = (idx + CFG.memories.items.length) % CFG.memories.items.length;
-    const item = CFG.memories.items[state.lightboxIndex];
-    dom.lightboxImg.src = item.image;
-    dom.lightboxImg.alt = item.title;
-    dom.lightboxImg.onerror = () => {
-      dom.lightboxImg.src = createFallbackPoster(item.title, item.date);
-    };
-    dom.lightboxDate.textContent = item.date;
-    dom.lightboxTitle.textContent = item.title;
-    dom.lightboxCaption.textContent = item.caption;
-    dom.lightbox.hidden = false;
-    dom.lightboxClose.focus();
-  }
-
-  function closeLightbox() {
-    dom.lightbox.hidden = true;
-  }
-
-  /* ===================================================================
-     10. Step 5 Mystery Gift Box Reveal
-     =================================================================== */
-  function openGiftBox() {
-    if (state.giftOpened) return;
+  /* Special Memory Box Opening (photos emerge out of box!) */
+  function openMemoryBox() {
+    if (state.boxOpened) return;
     audio.unlock();
-    state.giftOpened = true;
+    state.boxOpened = true;
     dom.giftBoxBtn.classList.add("is-opened");
-    dom.giftBoxBtn.setAttribute("aria-expanded", "true");
-    dom.surpriseHint.textContent = "Magic unlocked ✨";
+    dom.boxHint.textContent = "A keepsake full of light & memories ✨";
 
     const r = dom.giftBoxBtn.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
 
-    audio.playCelebrateChord();
-    fx.spawnConfetti(cx, cy - 20, 110, "cannon");
-    fx.spawnSparkBurst(cx, cy - 10, 48, CFG.theme.goldBright);
-    fx.launchFirework(window.innerWidth * 0.25, window.innerHeight * 0.24, "double-ring", [CFG.theme.gold, CFG.theme.purple], true);
-    fx.launchFirework(window.innerWidth * 0.75, window.innerHeight * 0.22, "heart", [CFG.theme.rose, CFG.theme.gold], true);
-    setTimeout(() => {
-      fx.launchFirework(window.innerWidth * 0.5, window.innerHeight * 0.16, "willow", [CFG.theme.gold, "#fff"], true);
-    }, 380);
+    // Fan photos floating outward from the gift box
+    const sample = gallery.getPhotos().slice(0, 6);
+    dom.boxEmerging.innerHTML = sample.map((p, i) => {
+      const ang = -140 + (i / (sample.length - 1)) * 100;
+      const dist = window.innerWidth < 680 ? 110 : 195;
+      const dx = Math.sin((ang * Math.PI) / 180) * dist;
+      const dy = -Math.cos((ang * Math.PI) / 180) * dist * 0.72 - 50;
+      return `<img src="${p.src}" alt="" class="emerge-photo" style="--dx:${dx.toFixed(0)}px;--dy:${dy.toFixed(0)}px;--er:${((i - 2.5) * 9).toFixed(1)}deg;--edel:${(i * 0.08).toFixed(2)}s;" />`;
+    }).join("");
+
+    audio.celebrateChord();
+    fx.spawnConfetti(cx, cy, 120, "cannon");
+    fx.spawnSparkBurst(cx, cy, 52, CFG.theme.goldBright);
+    fx.launchFirework(window.innerWidth * 0.25, window.innerHeight * 0.22, "double-ring", [CFG.theme.gold, CFG.theme.purple], true);
+    fx.launchFirework(window.innerWidth * 0.75, window.innerHeight * 0.2, "heart", [CFG.theme.rose, CFG.theme.gold], true);
 
     drone.spin();
-    drone.say(CFG.surprise.droneMessageAfter, CFG.surprise.droneLedAfter);
-    drone.setMood("love", 2500);
+    drone.say(CFG.memoryBox.droneAfter, CFG.memoryBox.droneLedAfter);
+    drone.setMood("love");
 
     setTimeout(() => {
       dom.giftBoxBtn.hidden = true;
-      dom.giftRevealCard.hidden = false;
-      if (dom.surpriseNextBtn) dom.surpriseNextBtn.hidden = true;
-      drone.setPointerTarget("#surprise-continue-btn");
-      drone.updatePointer();
-      // Gently advance drone slightly closer toward final section preview
-      if (window.innerWidth >= 680) {
-        drone.flyTo(window.innerWidth * 0.74, window.innerHeight * 0.28, 1.35);
-        dom.droneBubble.setAttribute("data-pos", "left");
-      }
-      if (CFG.timing.autoAdvanceAfterRevealMs > 0) {
-        autoAdvanceTimer = setTimeout(() => {
-          if (state.currentStep === 5) goToStep(6);
-        }, CFG.timing.autoAdvanceAfterRevealMs);
-      }
-    }, 620);
+      dom.boxRevealCard.hidden = false;
+      dom.boxNextBtn.hidden = true;
+      drone.setPointerTarget("#box-continue-btn");
+    }, 850);
   }
 
-  function resetGiftBox() {
-    state.giftOpened = false;
-    dom.giftBoxBtn.hidden = false;
-    dom.giftBoxBtn.classList.remove("is-opened");
-    dom.giftBoxBtn.setAttribute("aria-expanded", "false");
-    dom.giftRevealCard.hidden = true;
-    if (dom.surpriseNextBtn) dom.surpriseNextBtn.hidden = false;
-    dom.surpriseHint.textContent = CFG.surprise.hint;
+  /* Animated Envelope & Typewriter Letter */
+  function openEnvelope() {
+    if (state.envelopeOpened) return;
+    audio.unlock();
+    audio.celebrateChord();
+    state.envelopeOpened = true;
+    dom.envelopeBtn.classList.add("is-opening");
+    fx.spawnHeartShower(12);
+    setTimeout(() => showOpenLetter(false), 780);
   }
 
-  /* ===================================================================
-     11. Step 6: Typewriter -> 5s Countdown -> Grand Fireworks Finale
-     =================================================================== */
-  function startStep6Letter() {
-    state.step6Phase = "letter";
-    document.body.classList.remove("finale-active");
-    dom.letterPhase.hidden = false;
-    dom.countdownPhase.hidden = true;
-    dom.finalePhase.hidden = true;
+  function showOpenLetter(instant = false) {
+    dom.envelopeStage.hidden = true;
+    dom.envelopeHint.hidden = true;
+    dom.letterOpenWrap.hidden = false;
+    spawnBackgroundPhotos("is-soft");
+    fx.setSceneEffects({ hearts: true, snow: true, butterflies: false });
+    drone.setPointerTarget(null);
+    drone.say(CFG.letter.droneTyping, "♥");
+
     dom.letterBody.innerHTML = "";
     dom.typeCursor.classList.remove("is-done");
     dom.letterSignature.classList.remove("is-visible");
+    dom.letterNextWrap.hidden = true;
+    dom.fastFinishBtn.hidden = false;
 
-    drone.stopOrbit();
-    drone.setBeaconColor(CFG.theme.rose);
-    drone.setMood("love");
-    drone.say(CFG.thankYou.droneMessageTyping, CFG.thankYou.droneLedTyping);
-    drone.setPointerTarget(null);
-
-    const paragraphs = CFG.thankYou.paragraphs;
-    if (prefersReducedMotion) {
-      paragraphs.forEach((p) => {
-        const span = document.createElement("span");
-        span.className = "letter-paragraph";
-        span.textContent = p;
-        dom.letterBody.appendChild(span);
-      });
+    const finishLetter = () => {
+      state.letterFinished = true;
       dom.typeCursor.classList.add("is-done");
       dom.letterSignature.classList.add("is-visible");
-      typewriterTimers.push(setTimeout(() => startCountdown(), 2400));
+      dom.fastFinishBtn.hidden = true;
+      dom.letterNextWrap.hidden = false;
+      drone.say(CFG.letter.droneDone, "♥");
+      drone.setPointerTarget("#one-last-surprise-btn");
+      fx.spawnSparkBurst(window.innerWidth / 2, window.innerHeight * 0.65, 28, CFG.theme.gold);
+    };
+
+    if (instant || prefersReducedMotion) {
+      CFG.letter.paragraphs.forEach((txt) => {
+        const sp = document.createElement("span");
+        sp.className = "letter-paragraph";
+        sp.textContent = txt;
+        dom.letterBody.appendChild(sp);
+      });
+      finishLetter();
       return;
     }
 
-    let pIdx = 0;
-    let cIdx = 0;
-    let currentP = null;
-
-    const typeNext = () => {
-      if (state.currentStep !== 6 || state.step6Phase !== "letter") return;
-      if (pIdx >= paragraphs.length) {
-        dom.typeCursor.classList.add("is-done");
-        dom.letterSignature.classList.add("is-visible");
-        fx.spawnSparkBurst(window.innerWidth / 2, window.innerHeight * 0.48, 28, CFG.theme.gold);
-        typewriterTimers.push(setTimeout(() => startCountdown(), 2100));
-        return;
-      }
-
-      if (!currentP) {
-        currentP = document.createElement("span");
-        currentP.className = "letter-paragraph";
-        dom.letterBody.appendChild(currentP);
-      }
-
-      const text = paragraphs[pIdx];
-      cIdx++;
-      currentP.textContent = text.slice(0, cIdx);
-      dom.letterScroll.scrollTop = dom.letterScroll.scrollHeight;
-
-      if (cIdx >= text.length) {
-        pIdx++;
-        cIdx = 0;
-        currentP = null;
-        typewriterTimers.push(setTimeout(typeNext, CFG.timing.typewriterParagraphPauseMs));
-      } else {
-        const ch = text[cIdx - 1];
-        const delay = ch === "." || ch === "!" ? CFG.timing.typewriterCharMs * 5 : (ch === "," ? CFG.timing.typewriterCharMs * 2.5 : CFG.timing.typewriterCharMs);
-        typewriterTimers.push(setTimeout(typeNext, delay));
-      }
+    dom.fastFinishBtn.onclick = () => {
+      timers.type.forEach(clearTimeout);
+      timers.type = [];
+      dom.letterBody.innerHTML = "";
+      CFG.letter.paragraphs.forEach((txt) => {
+        const sp = document.createElement("span");
+        sp.className = "letter-paragraph";
+        sp.textContent = txt;
+        dom.letterBody.appendChild(sp);
+      });
+      finishLetter();
     };
 
-    typewriterTimers.push(setTimeout(typeNext, 420));
+    let pIdx = 0, cIdx = 0, cur = null;
+    const typeNext = () => {
+      if (state.scene !== 6 || state.letterFinished) return;
+      if (pIdx >= CFG.letter.paragraphs.length) { finishLetter(); return; }
+      if (!cur) {
+        cur = document.createElement("span");
+        cur.className = "letter-paragraph";
+        dom.letterBody.appendChild(cur);
+      }
+      const line = CFG.letter.paragraphs[pIdx];
+      cIdx++;
+      cur.textContent = line.slice(0, cIdx);
+      dom.letterScroll.scrollTop = dom.letterScroll.scrollHeight;
+      if (cIdx >= line.length) {
+        pIdx++; cIdx = 0; cur = null;
+        timers.type.push(setTimeout(typeNext, CFG.timing.typewriterParagraphPauseMs));
+      } else {
+        const ch = line[cIdx - 1];
+        timers.type.push(setTimeout(typeNext, ch === "." || ch === "!" ? CFG.timing.typewriterCharMs * 4.5 : CFG.timing.typewriterCharMs));
+      }
+    };
+    timers.type.push(setTimeout(typeNext, 420));
   }
 
-  function startCountdown() {
-    if (state.currentStep !== 6) return;
-    typewriterTimers.forEach((id) => clearTimeout(id));
-    typewriterTimers = [];
-    if (countdownInterval) clearInterval(countdownInterval);
-
-    state.step6Phase = "countdown";
-    dom.letterPhase.hidden = true;
-    dom.finalePhase.hidden = true;
+  /* Scene 7: Dramatic 5-Second Countdown -> Spectacular Grand Finale */
+  function startScene7Countdown() {
+    clearSceneTimers();
+    state.scene = 7;
+    updateProgress(7);
+    sky.setDepthForScene(7);
+    document.body.classList.remove("peaceful-mode", "finale-active");
+    dom.sections.forEach((s) => { s.hidden = s.dataset.sceneIndex !== "7"; s.classList.toggle("is-active", s.dataset.sceneIndex === "7"); });
     dom.countdownPhase.hidden = false;
-    drone.say(CFG.thankYou.droneMessageCountdown, String(CFG.timing.countdownStart));
-    drone.setMood("excited");
+    dom.finalePhase.hidden = true;
+    clearBackgroundPhotos();
+    fx.setSceneEffects({ hearts: true, snow: true, butterflies: false });
+
+    drone.startOrbit("countdown");
+    drone.say(CFG.finale.droneCountdown, String(CFG.timing.countdownStart));
 
     let count = CFG.timing.countdownStart || 5;
-    const renderTick = (val) => {
+    const tick = (val) => {
       dom.countdownNumber.textContent = String(val);
       dom.countdownNumber.classList.remove("is-tick");
       void dom.countdownNumber.offsetWidth;
       dom.countdownNumber.classList.add("is-tick");
-
-      $$(".countdown-pulse-ring").forEach((ring) => {
-        ring.classList.remove("is-pulsing");
-        void ring.offsetWidth;
-        ring.classList.add("is-pulsing");
-      });
-
+      $$(".countdown-pulse-ring").forEach((r) => { r.classList.remove("is-pulsing"); void r.offsetWidth; r.classList.add("is-pulsing"); });
       drone.setLed(String(val));
-      audio.playCountdownTick(val);
-      fx.spawnSparkBurst(window.innerWidth / 2, window.innerHeight / 2, 22, val === 1 ? CFG.theme.goldBright : CFG.theme.purple);
-      if (val <= 3) {
-        fx.launchFirework(rand(window.innerWidth * 0.16, window.innerWidth * 0.84), rand(window.innerHeight * 0.15, window.innerHeight * 0.36), "ring");
-      }
+      audio.chime(val === 1 ? 880 : 440 + (5 - val) * 75, 0.55);
+      fx.spawnSparkBurst(window.innerWidth / 2, window.innerHeight / 2, 28, val === 1 ? CFG.theme.goldBright : CFG.theme.purple);
+      if (val <= 3) fx.launchFirework(undefined, rand(window.innerHeight * 0.14, window.innerHeight * 0.36), "ring");
     };
-
-    renderTick(count);
-    countdownInterval = setInterval(() => {
+    tick(count);
+    timers.countdown = setInterval(() => {
       count--;
       if (count <= 0) {
-        clearInterval(countdownInterval);
-        countdownInterval = null;
-        startGrandFinale();
-      } else {
-        renderTick(count);
-      }
+        clearInterval(timers.countdown);
+        launchGrandFinale();
+      } else tick(count);
     }, 1000);
   }
 
-  function startGrandFinale() {
-    state.step6Phase = "finale";
+  function launchGrandFinale() {
     document.body.classList.add("finale-active");
     dom.countdownPhase.hidden = true;
     dom.finalePhase.hidden = false;
+    if (hasGSAP()) window.gsap.fromTo(dom.finalePhase, { opacity: 0, scale: 0.85, y: 24 }, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: "back.out(1.4)" });
 
-    if (hasGSAP()) {
-      window.gsap.fromTo(
-        dom.finalePhase,
-        { opacity: 0, scale: 0.86, y: 24 },
-        { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: "back.out(1.4)" }
-      );
-    }
+    spawnBackgroundPhotos("is-finale");
+    drone.startOrbit("finale");
+    drone.say(CFG.finale.droneFinale, "2027");
+    fireFinaleSalvo();
+    fx.spawnHeartShower(20);
 
-    drone.say(CFG.thankYou.droneMessageFinale, CFG.thankYou.droneLedFinale);
-    drone.startOrbit();
-    triggerGrandCelebrationBurst();
-
-    if (finaleSalvoTimer) clearInterval(finaleSalvoTimer);
-    finaleSalvoTimer = setInterval(() => {
-      if (state.currentStep !== 6 || state.step6Phase !== "finale") return;
-      const bursts = Math.random() < 0.4 ? 3 : 2;
-      for (let i = 0; i < bursts; i++) {
-        setTimeout(() => {
-          fx.launchFirework(
-            rand(window.innerWidth * 0.08, window.innerWidth * 0.92),
-            rand(window.innerHeight * 0.08, window.innerHeight * 0.46),
-            null,
-            null,
-            true
-          );
-        }, i * 180);
+    timers.finale = setInterval(() => {
+      if (state.scene !== 7) return;
+      for (let i = 0; i < (Math.random() < 0.45 ? 3 : 2); i++) {
+        setTimeout(() => fx.launchFirework(rand(window.innerWidth * 0.08, window.innerWidth * 0.92), rand(window.innerHeight * 0.08, window.innerHeight * 0.45), null, null, true), i * 180);
       }
-      if (Math.random() < 0.45) {
-        fx.spawnConfetti(window.innerWidth / 2, 0, 26, "rain");
-      }
+      if (Math.random() < 0.5) fx.spawnConfetti(window.innerWidth / 2, 0, 26, "rain");
+      if (Math.random() < 0.5) fx.spawnShootingStar();
     }, 1350);
   }
 
-  function triggerGrandCelebrationBurst() {
-    audio.playCelebrateChord();
-    fx.spawnConfetti(window.innerWidth * 0.25, window.innerHeight * 0.3, 60, "cannon");
-    fx.spawnConfetti(window.innerWidth * 0.75, window.innerHeight * 0.3, 60, "cannon");
-    fx.spawnConfetti(window.innerWidth * 0.5, -10, 50, "rain");
-    const positions = [0.16, 0.34, 0.5, 0.66, 0.84];
-    const patterns = ["willow", "double-ring", "heart", "chrysanthemum", "willow"];
-    positions.forEach((px, i) => {
-      setTimeout(() => {
-        fx.launchFirework(window.innerWidth * px, window.innerHeight * rand(0.14, 0.34), patterns[i], null, true);
-      }, i * 190);
-    });
+  function fireFinaleSalvo() {
+    audio.celebrateChord();
+    fx.spawnConfetti(window.innerWidth * 0.24, window.innerHeight * 0.3, 68, "cannon");
+    fx.spawnConfetti(window.innerWidth * 0.76, window.innerHeight * 0.3, 68, "cannon");
+    fx.spawnConfetti(window.innerWidth * 0.5, -10, 52, "rain");
+    const xs = [0.14, 0.32, 0.5, 0.68, 0.86];
+    const pats = ["willow", "double-ring", "heart", "chrysanthemum", "willow"];
+    xs.forEach((px, i) => setTimeout(() => fx.launchFirework(window.innerWidth * px, window.innerHeight * rand(0.14, 0.34), pats[i], null, true), i * 175));
   }
 
-  function replayJourney() {
+  function replayAll() {
     audio.unlock();
-    audio.playChime(659.25);
-    clearStepTimers();
+    audio.chime(659.25);
+    clearSceneTimers();
     drone.stopOrbit();
-    resetGiftBox();
-    document.body.classList.remove("finale-active");
-    goToStep(1);
+    state.boxOpened = false;
+    state.envelopeOpened = false;
+    state.letterFinished = false;
+    dom.giftBoxBtn.hidden = false;
+    dom.giftBoxBtn.classList.remove("is-opened");
+    dom.boxRevealCard.hidden = true;
+    dom.boxNextBtn.hidden = false;
+    dom.boxEmerging.innerHTML = "";
+    dom.boxHint.textContent = CFG.memoryBox.hint;
+    dom.envelopeBtn.classList.remove("is-opening");
+    $$(".wish-flip-card").forEach((c) => c.classList.remove("is-flipped"));
+    goToScene(1);
   }
 
-  /* ===================================================================
-     12. HUD Controls & Custom Cursor
-     =================================================================== */
+  /* Lightbox */
+  function openLightbox(idx) {
+    const photos = gallery.getPhotos();
+    state.lightboxIndex = ((idx % photos.length) + photos.length) % photos.length;
+    const p = photos[state.lightboxIndex];
+    dom.lightboxImg.src = p.src;
+    dom.lightboxImg.alt = p.title;
+    dom.lightboxDate.textContent = p.date;
+    dom.lightboxTitle.textContent = p.title;
+    dom.lightboxCaption.textContent = p.caption;
+    dom.lightbox.hidden = false;
+    dom.lightboxClose.focus();
+  }
+  const closeLightbox = () => { dom.lightbox.hidden = true; };
+
+  /* UI Updates */
   function updateAudioUI() {
     dom.musicToggle.classList.toggle("is-on", state.musicEnabled);
     dom.musicToggle.setAttribute("aria-pressed", String(state.musicEnabled));
-    const text = state.musicEnabled ? CFG.labels.muteMusic : CFG.labels.unmuteMusic;
     dom.musicLabel.textContent = state.musicEnabled ? "Music On" : "Music Off";
-    dom.finaleMusicLabel.textContent = text;
+    dom.finaleMusicLabel.textContent = state.musicEnabled ? CFG.labels.muteMusic : CFG.labels.unmuteMusic;
     dom.finaleMusicBtn.classList.toggle("is-on", state.musicEnabled);
   }
 
@@ -1935,155 +922,93 @@
     dom.voiceLabel.textContent = state.voiceEnabled ? CFG.labels.voiceOn : CFG.labels.voiceOff;
     if (!voice.supported()) {
       dom.voiceToggle.hidden = true;
-      dom.bubbleSpeakBtn.hidden = true;
+      $("#bubble-speak-btn").hidden = true;
+    }
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else {
+      document.exitFullscreen?.().catch(() => {});
     }
   }
 
   function initCustomCursor() {
-    if (isTouchDevice || prefersReducedMotion) return;
+    if (isTouchDevice || prefersReducedMotion || !CFG.effects.cursorSparkles) return;
     document.body.classList.add("has-custom-cursor");
-    let rx = state.mouseX;
-    let ry = state.mouseY;
-    let trailCount = 0;
-
+    let rx = state.mouseX, ry = state.mouseY, tick = 0;
     window.addEventListener("mousemove", (e) => {
-      state.mouseX = e.clientX;
-      state.mouseY = e.clientY;
-      state.pointerActive = true;
-      dom.cursorRing.style.opacity = "1";
-      dom.cursorDot.style.opacity = "1";
-      dom.cursorDot.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
-
-      trailCount++;
-      if (trailCount % 5 === 0) {
-        fx.spawnTrailSpark(e.clientX, e.clientY, Math.random() < 0.5 ? CFG.theme.gold : CFG.theme.blueSoft);
-      }
-      drone.updateEyes();
+      state.mouseX = e.clientX; state.mouseY = e.clientY;
+      dom.cursorRing.style.opacity = "1"; dom.cursorDot.style.opacity = "1";
+      dom.cursorDot.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-50%)`;
+      if (++tick % 4 === 0) fx.spawnTrailSpark(e.clientX, e.clientY, Math.random() < 0.5 ? CFG.theme.gold : CFG.theme.blueSoft);
+      drone.updateEyes(e.clientX, e.clientY);
     }, { passive: true });
-
-    document.addEventListener("mouseleave", () => {
-      dom.cursorRing.style.opacity = "0";
-      dom.cursorDot.style.opacity = "0";
-    });
-
     document.addEventListener("mouseover", (e) => {
-      const interactive = e.target.closest("button, a, .memory-card, .wish-card");
-      dom.cursorRing.classList.toggle("is-hover", Boolean(interactive));
+      dom.cursorRing.classList.toggle("is-hover", Boolean(e.target.closest("button, a, label, .polaroid-card, .wish-flip-card, .c3d-item, .egg-star")));
     });
-
-    const tickCursor = () => {
-      rx += (state.mouseX - rx) * 0.16;
-      ry += (state.mouseY - ry) * 0.16;
-      dom.cursorRing.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px) translate(-50%, -50%)`;
-      requestAnimationFrame(tickCursor);
+    const loopC = () => {
+      rx += (state.mouseX - rx) * 0.16; ry += (state.mouseY - ry) * 0.16;
+      dom.cursorRing.style.transform = `translate(${rx.toFixed(1)}px,${ry.toFixed(1)}px) translate(-50%,-50%)`;
+      requestAnimationFrame(loopC);
     };
-    requestAnimationFrame(tickCursor);
+    requestAnimationFrame(loopC);
   }
 
-  /* ===================================================================
-     13. Bind Events
-     =================================================================== */
   function bindEvents() {
     dom.startBtn.addEventListener("click", () => {
       audio.unlock();
-      audio.playCelebrateChord();
+      audio.celebrateChord();
       drone.spin();
-      goToStep(2);
+      goToScene(2);
     });
+    dom.hudBrand.addEventListener("click", (e) => { e.preventDefault(); goToScene(1); });
+    $$("[data-action='next']").forEach((b) => b.addEventListener("click", () => { audio.unlock(); audio.chime(784); goToScene(state.scene + 1); }));
+    $$("[data-action='prev']").forEach((b) => b.addEventListener("click", () => { audio.unlock(); audio.chime(523.25); goToScene(state.scene - 1); }));
 
-    dom.hudBrand.addEventListener("click", (e) => {
-      e.preventDefault();
-      audio.unlock();
-      goToStep(1);
-    });
-
-    $$("[data-action='next']").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        audio.unlock();
-        audio.playChime(784);
-        goToStep(state.currentStep + 1);
-      });
-    });
-
-    $$("[data-action='prev']").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        audio.unlock();
-        audio.playChime(523.25);
-        goToStep(state.currentStep - 1);
-      });
-    });
-
-    dom.musicToggle.addEventListener("click", () => audio.toggleMusic());
-    dom.finaleMusicBtn.addEventListener("click", () => audio.toggleMusic());
+    dom.musicToggle.addEventListener("click", () => audio.toggle());
+    dom.finaleMusicBtn.addEventListener("click", () => audio.toggle());
+    dom.fullscreenBtn.addEventListener("click", toggleFullscreen);
+    dom.finaleFullscreenBtn.addEventListener("click", toggleFullscreen);
 
     dom.voiceToggle.addEventListener("click", () => {
       audio.unlock();
       state.voiceEnabled = !state.voiceEnabled;
       updateVoiceUI();
-      if (state.voiceEnabled && currentDroneMessage) {
-        voice.speak(currentDroneMessage, true);
-      } else {
-        voice.stop();
-      }
+      if (state.voiceEnabled && drone.currentMessage) voice.speak(drone.currentMessage, true);
+      else voice.stop();
     });
-
-    dom.bubbleSpeakBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      audio.unlock();
-      if (currentDroneMessage) voice.speak(currentDroneMessage, true);
+    $("#bubble-speak-btn").addEventListener("click", (e) => {
+      e.stopPropagation(); audio.unlock();
+      if (drone.currentMessage) voice.speak(drone.currentMessage, true);
     });
-
     dom.sparkBtn.addEventListener("click", () => {
       audio.unlock();
-      fx.launchFirework(rand(window.innerWidth * 0.16, window.innerWidth * 0.84), rand(window.innerHeight * 0.14, window.innerHeight * 0.4), null, null, true);
+      fx.launchFirework(rand(window.innerWidth * 0.15, window.innerWidth * 0.85), rand(window.innerHeight * 0.12, window.innerHeight * 0.38), null, null, true);
+    });
+    $("#drone-unit").addEventListener("click", (e) => {
+      e.stopPropagation(); audio.unlock(); audio.chime(1046.5, 0.35); drone.handleTap();
     });
 
-    dom.droneUnit.addEventListener("click", (e) => {
-      e.stopPropagation();
-      audio.unlock();
-      audio.playChime(1046.5, 0.35);
-      drone.spin();
-      const prevLed = dom.droneLedText.textContent;
-      drone.setLed("♥");
-      drone.setMood("love", 1800);
-      setTimeout(() => {
-        if (dom.droneLedText.textContent === "♥") drone.setLed(prevLed);
-      }, 1700);
-    });
+    dom.giftBoxBtn.addEventListener("click", openMemoryBox);
+    dom.boxContinueBtn.addEventListener("click", () => { audio.unlock(); audio.chime(880); goToScene(6); });
+    dom.envelopeBtn.addEventListener("click", openEnvelope);
+    dom.oneLastSurpriseBtn.addEventListener("click", () => { audio.unlock(); audio.chime(880); startScene7Countdown(); });
+    dom.replayBtn.addEventListener("click", replayAll);
+    dom.celebrateBtn.addEventListener("click", () => { audio.unlock(); drone.spin(); fireFinaleSalvo(); fx.spawnHeartShower(16); });
 
-    dom.giftBoxBtn.addEventListener("click", openGiftBox);
-    dom.surpriseContinueBtn.addEventListener("click", () => {
-      audio.unlock();
-      audio.playChime(880);
-      goToStep(6);
-    });
-
-    dom.skipCountdownBtn.addEventListener("click", () => {
-      audio.unlock();
-      startCountdown();
-    });
-
-    dom.replayBtn.addEventListener("click", replayJourney);
-    dom.celebrateBtn.addEventListener("click", () => {
-      audio.unlock();
-      drone.spin();
-      triggerGrandCelebrationBurst();
-    });
-
-    // Click open sky to launch a firework anywhere
     document.addEventListener("click", (e) => {
-      if (e.target.closest("button, a, .glass-card, .memory-card, .wish-card, .lightbox-card, .drone-bubble")) return;
+      if (e.target.closest("button, a, label, input, .glass-card, .polaroid-card, .wish-flip-card, .drone-bubble, .egg-star")) return;
       audio.unlock();
       fx.launchFirework(e.clientX, Math.min(e.clientY, window.innerHeight * 0.6));
     });
 
-    // Lightbox events
     dom.lightboxClose.addEventListener("click", closeLightbox);
     dom.lightboxBackdrop.addEventListener("click", closeLightbox);
     dom.lightboxPrev.addEventListener("click", () => openLightbox(state.lightboxIndex - 1));
     dom.lightboxNext.addEventListener("click", () => openLightbox(state.lightboxIndex + 1));
 
-    // Keyboard navigation
     window.addEventListener("keydown", (e) => {
       if (!dom.lightbox.hidden) {
         if (e.key === "Escape") closeLightbox();
@@ -2091,95 +1016,84 @@
         if (e.key === "ArrowRight") openLightbox(state.lightboxIndex + 1);
         return;
       }
-      if (e.key === "ArrowRight" && state.currentStep < state.totalSteps) {
-        audio.unlock();
-        goToStep(state.currentStep + 1);
-      } else if (e.key === "ArrowLeft" && state.currentStep > 1) {
-        audio.unlock();
-        goToStep(state.currentStep - 1);
-      }
+      if (e.key === "ArrowRight" && state.scene < 6) goToScene(state.scene + 1);
+      if (e.key === "ArrowLeft" && state.scene > 1 && state.scene < 7) goToScene(state.scene - 1);
     });
 
-    // Responsive resize & scroll pointer sync
-    let resizeTimer = null;
+    let resizeTimer;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
-        sky.resize();
-        fx.resize();
-        initLanterns();
-        if (!drone.isOrbiting) {
-          drone.flyToStep(state.currentStep, 0.55);
-        }
+        sky.resize(); fx.resize(); initLanterns();
+        if (drone.orbitMode === "none") drone.flyToScene(state.scene, 0.5);
         drone.updatePointer();
       }, 120);
     });
     window.addEventListener("scroll", () => drone.updatePointer(), { passive: true });
   }
 
-  /* ===================================================================
-     14. Main Render Loop & Loading Sequence
-     =================================================================== */
-  let sky, fx, audio, drone;
-  let lastFrame = performance.now();
+  let sky, fx, audio, drone, gallery;
+  let lastT = performance.now();
 
-  function loop(now) {
-    const dt = Math.min(0.05, (now - lastFrame) / 1000);
-    lastFrame = now;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
     sky.update(dt, now / 1000);
-    fx.update(dt);
+    fx.update(dt, now / 1000);
     drone.updateOrbit(dt);
-    requestAnimationFrame(loop);
-  }
-
-  function runLoadingScreen() {
-    const steps = [
-      { pct: 32, msg: "Tuning the midnight stars…" },
-      { pct: 68, msg: "Polishing golden fireworks…" },
-      { pct: 100, msg: "Nova is ready for liftoff!" }
-    ];
-    steps.forEach((s, i) => {
-      setTimeout(() => {
-        dom.loadingBarFill.style.width = `${s.pct}%`;
-        dom.loadingStatus.textContent = s.msg;
-      }, i * 380 + 180);
-    });
-
-    const waitMs = prefersReducedMotion ? 550 : Math.max(1200, CFG.timing.loadingMinMs);
-    setTimeout(() => {
-      dom.loadingScreen.classList.add("is-hidden");
-      setTimeout(() => {
-        dom.loadingScreen.hidden = true;
-      }, 800);
-      // Launch Nova's grand entrance flight
-      const startAnchor = drone.getAnchorForStep(1);
-      drone.x = window.innerWidth + 140;
-      drone.y = 40;
-      drone.render();
-      drone.flyTo(startAnchor.x, startAnchor.y, 1.45);
-      dom.droneBubble.setAttribute("data-pos", startAnchor.bubblePos);
-      setTimeout(() => enterStep(1), 420);
-      setTimeout(() => fx.spawnShootingStar(), 900);
-    }, waitMs);
+    requestAnimationFrame(frame);
   }
 
   function boot() {
-    applyThemeAndContent();
-    initLanterns();
-    sky = new SkyEngine(dom.threeCanvas);
-    fx = new FxEngine(dom.fxCanvas);
     audio = new AudioEngine();
-    drone = new DroneController();
+    sky = new SkyEngine(dom.threeCanvas);
+    fx = new window.NYMFireworks(dom.fxCanvas, CFG, (grand) => audio.pop(grand));
+    drone = new window.NYMDrone({
+      rig: $("#drone-rig"),
+      unit: $("#drone-unit"),
+      pointer: $("#drone-pointer"),
+      bubble: $("#drone-bubble"),
+      bubbleName: $("#drone-bubble-name"),
+      bubbleText: $("#drone-bubble-text"),
+      ledText: $("#drone-led-text"),
+      pupilL: $("#drone-pupil-left"),
+      pupilR: $("#drone-pupil-right"),
+      beaconDot: $("#drone-beacon-dot")
+    }, fx, CFG, () => showToast("Secret Unlocked: Nova sends you a shower of 2027 love! ❤️"));
+    drone.setVoiceHandler((msg) => voice.speak(msg));
+
+    gallery = new window.NYMGallery(dom.galleryMount, CFG, {
+      onOpenLightbox: openLightbox,
+      onPhotoFocus: (photo, el) => {
+        if (state.scene === 3) {
+          drone.say(`"${photo.title}" — ${photo.date}`, "SNAP", false);
+          if (el) drone.flyNearElement(el, "right");
+        }
+      }
+    });
+
+    hydrateUI();
     bindEvents();
     initCustomCursor();
-    updateProgressHUD(1);
-    requestAnimationFrame(loop);
-    runLoadingScreen();
+    updateProgress(1);
+    requestAnimationFrame(frame);
+
+    // Cinematic black screen -> slow starry reveal -> drone swoops toward visitor
+    setTimeout(() => dom.curtain.classList.add("is-faded"), 220);
+    setTimeout(() => {
+      dom.curtain.hidden = true;
+      fx.spawnShootingStar();
+      const target = drone.getAnchorForScene(1);
+      drone.x = window.innerWidth / 2 - 62;
+      drone.y = -180;
+      drone.scale = 0.45;
+      drone.render();
+      drone.flyTo(target.x, target.y, 1.55, 1);
+      drone.bubble.setAttribute("data-pos", target.bubblePos);
+      setTimeout(() => enterScene(1), 700);
+    }, prefersReducedMotion ? 300 : CFG.timing.openingFadeMs);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
 })();
