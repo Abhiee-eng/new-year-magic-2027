@@ -3,96 +3,54 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#040614" />
-  <meta name="description" content="New Year Magic 2027 — A cinematic, interactive New Year celebration guided by a cute mini drone." />
-  <title>New Year Magic 2027</title>
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <meta name="theme-color" content="#030512" />
+  <meta name="description" content="New Year Magic 2027 – A Journey of Memories. A cinematic interactive celebration guided by mini drone Nova." />
+  <title>New Year Magic 2027 – A Journey of Memories</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/favicon.svg" />
 
-  <!-- Elegant Fonts (graceful system fallbacks built into CSS if offline) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="style.css" />
 </head>
-<body data-step="0">
-  <!-- Ambient Background Layers -->
+<body data-scene="1">
+  <!-- Cinematic Black Curtain (slowly reveals starry night sky on load) -->
+  <div id="opening-curtain" class="opening-curtain" aria-hidden="true"></div>
+
+  <!-- Sky, 3D Starfield, Nebulae, Fireworks & Ambient Layers -->
   <div class="sky-backdrop" aria-hidden="true"></div>
   <canvas id="three-canvas" aria-hidden="true"></canvas>
   <div class="nebula-glow nebula-gold" aria-hidden="true"></div>
   <div class="nebula-glow nebula-purple" aria-hidden="true"></div>
   <div class="nebula-glow nebula-blue" aria-hidden="true"></div>
-  <canvas id="fx-canvas" aria-hidden="true"></canvas>
   <div id="lantern-layer" class="lantern-layer" aria-hidden="true"></div>
+  <div id="floating-photos-bg" class="floating-photos-bg" aria-hidden="true"></div>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
-  <!-- Loading Screen with Animated Mini Drone -->
-  <div id="loading-screen" class="loading-screen" role="status" aria-live="polite" aria-label="Loading New Year Magic 2027">
-    <div class="loading-content">
-      <div class="loading-orbit">
-        <span class="orbit-ring orbit-ring-1"></span>
-        <span class="orbit-ring orbit-ring-2"></span>
-        <div class="loader-drone" aria-hidden="true">
-          <svg viewBox="0 0 180 140" class="drone-svg">
-            <defs>
-              <linearGradient id="ldBody" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#f8fafc" />
-                <stop offset="55%" stop-color="#cbd5e1" />
-                <stop offset="100%" stop-color="#64748b" />
-              </linearGradient>
-              <radialGradient id="ldGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9" />
-                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <ellipse cx="90" cy="118" rx="34" ry="8" fill="url(#ldGlow)" opacity="0.7" />
-            <g class="arm-left">
-              <path d="M56 64 Q36 52 24 44" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" />
-              <ellipse cx="24" cy="40" rx="22" ry="4.5" fill="rgba(56,189,248,0.45)" class="prop-spin" />
-              <circle cx="24" cy="41" r="4" fill="#ffd166" />
-            </g>
-            <g class="arm-right">
-              <path d="M124 64 Q144 52 156 44" stroke="#94a3b8" stroke-width="6" stroke-linecap="round" fill="none" />
-              <ellipse cx="156" cy="40" rx="22" ry="4.5" fill="rgba(56,189,248,0.45)" class="prop-spin prop-spin-alt" />
-              <circle cx="156" cy="41" r="4" fill="#ffd166" />
-            </g>
-            <rect x="52" y="42" width="76" height="54" rx="27" fill="url(#ldBody)" stroke="#e2e8f0" stroke-width="1.5" />
-            <rect x="61" y="51" width="58" height="24" rx="12" fill="#091026" />
-            <circle cx="77" cy="63" r="5.5" fill="#38bdf8" class="loader-eye" />
-            <circle cx="103" cy="63" r="5.5" fill="#38bdf8" class="loader-eye" />
-            <rect x="70" y="80" width="40" height="10" rx="5" fill="#0b1124" />
-            <text x="90" y="87.5" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono, monospace" font-size="6.5" font-weight="700">2027</text>
-            <line x1="90" y1="42" x2="90" y2="28" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
-            <circle cx="90" cy="24" r="5" fill="#ffd166" class="loader-beacon" />
-          </svg>
-        </div>
-      </div>
-      <p class="loading-title">New Year Magic <span class="gold-text">2027</span></p>
-      <p class="loading-subtitle" id="loading-status">Waking up Nova &amp; lighting the stars…</p>
-      <div class="loading-bar" aria-hidden="true">
-        <span class="loading-bar-fill" id="loading-bar-fill"></span>
-      </div>
-    </div>
-  </div>
+  <!-- Hidden Interactive Easter Egg Stars -->
+  <div id="easter-stars-layer" class="easter-stars-layer" aria-label="Secret glowing stars"></div>
+  <div id="egg-toast" class="egg-toast glass-card" role="status" aria-live="polite" hidden></div>
 
   <!-- Top Floating HUD -->
   <header class="hud" id="hud" aria-label="Experience controls">
-    <a href="#step-1" class="hud-brand" id="hud-brand" aria-label="New Year Magic 2027 Home">
+    <a href="#scene-1" class="hud-brand" id="hud-brand" aria-label="New Year Magic 2027 Home">
       <span class="brand-star" aria-hidden="true">✦</span>
-      <span class="brand-text">
-        <span class="brand-name" data-config="siteTitle">New Year Magic 2027</span>
-      </span>
+      <span class="brand-name" data-config="shortTitle">New Year Magic 2027</span>
     </a>
 
-    <nav class="step-progress" id="step-progress" aria-label="Journey steps">
+    <nav class="step-progress" id="step-progress" aria-label="Journey scenes">
       <div class="progress-track" aria-hidden="true">
         <div class="progress-fill" id="progress-fill"></div>
       </div>
-      <!-- Dots generated dynamically from config -->
     </nav>
 
     <div class="hud-controls">
-      <button type="button" class="hud-btn" id="spark-btn" title="Launch a firework" aria-label="Launch a firework in the sky">
-        <span class="hud-icon" aria-hidden="true">✨</span>
+      <button type="button" class="hud-btn" id="spark-btn" title="Launch a firework" aria-label="Launch a firework">
+        <span aria-hidden="true">✨</span>
+      </button>
+      <button type="button" class="hud-btn" id="fullscreen-btn" title="Fullscreen celebration mode" aria-label="Toggle fullscreen mode">
+        <span aria-hidden="true">⛶</span>
       </button>
       <button type="button" class="hud-btn" id="voice-toggle" title="Toggle drone voice narration" aria-pressed="false" aria-label="Toggle drone voice narration">
         <svg viewBox="0 0 24 24" class="hud-svg" aria-hidden="true">
@@ -102,153 +60,107 @@
         </svg>
         <span class="hud-label" id="voice-label">Voice Off</span>
       </button>
-      <button type="button" class="hud-btn" id="music-toggle" title="Toggle festive music" aria-pressed="false" aria-label="Toggle festive background music">
-        <span class="eq-bars" aria-hidden="true">
-          <span></span><span></span><span></span>
-        </span>
+      <button type="button" class="hud-btn" id="music-toggle" title="Toggle background music" aria-pressed="false" aria-label="Toggle background music">
+        <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
         <span class="hud-label" id="music-label">Music Off</span>
       </button>
     </div>
   </header>
 
-  <!-- Main Story Stage -->
+  <!-- Main 7-Scene Cinematic Stage -->
   <main class="stage" id="stage" aria-live="polite">
-    <!-- STEP 1: CINEMATIC INTRO -->
-    <section class="step-section is-active" id="step-1" data-step-index="1" aria-labelledby="intro-heading">
-      <div class="section-inner intro-inner">
-        <p class="eyebrow shimmer-pill" data-config="intro.eyebrow">A Magical Journey Awaits</p>
-        <h1 id="intro-heading" class="intro-title">
-          <span class="intro-title-top" data-config="intro.titleTop">New Year Magic</span>
-          <span class="intro-title-year gold-gradient-text" data-config="intro.titleYear">2027</span>
+    <!-- SCENE 1: CINEMATIC OPENING -->
+    <section class="step-section is-active" id="scene-1" data-scene-index="1" aria-labelledby="opening-heading">
+      <div class="section-inner opening-inner">
+        <p class="eyebrow shimmer-pill" data-config="opening.eyebrow">A Short Cinematic Story For Someone Special</p>
+        <h1 id="opening-heading" class="intro-title">
+          <span class="intro-title-top" data-config="opening.titleTop">New Year Magic</span>
+          <span class="intro-title-year gold-gradient-text" data-config="opening.titleYear">2027</span>
         </h1>
-        <p class="intro-subtitle" data-config="intro.subtitle">
-          Step beneath the midnight sky and let your personal drone guide you through gratitude, memories, and a sparkling new beginning.
+        <p class="intro-subtitle" data-config="opening.subtitle">
+          A Journey of Memories — crafted like a quiet night sky just for you.
         </p>
-
         <div class="intro-actions">
-          <button type="button" class="btn-hero" id="start-journey-btn">
+          <button type="button" class="btn-hero" id="start-magic-btn">
             <span class="btn-hero-glow" aria-hidden="true"></span>
-            <span class="btn-hero-content">
-              <span data-config="intro.buttonText">Start Journey</span>
-              <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-                <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </span>
+            <span class="btn-hero-content" data-config="opening.buttonText">✨ Start the Magic</span>
           </button>
         </div>
-
-        <p class="sky-hint">Tap anywhere in the night sky to launch a firework ✦</p>
+        <p class="sky-hint">Tip: Click glowing golden stars in the sky for hidden messages · Click empty sky for fireworks ✦</p>
       </div>
     </section>
 
-    <!-- STEP 2: NEW YEAR WELCOME -->
-    <section class="step-section" id="step-2" data-step-index="2" aria-labelledby="welcome-heading" hidden>
+    <!-- SCENE 2: HAPPY NEW YEAR REVEAL -->
+    <section class="step-section" id="scene-2" data-scene-index="2" aria-labelledby="welcome-heading" hidden>
       <div class="section-inner welcome-inner">
-        <p class="eyebrow" data-config="welcome.eyebrow">A Brand New Chapter Begins</p>
-        <h2 id="welcome-heading" class="welcome-headline" aria-label="HAPPY NEW YEAR 2027">
-          <span class="welcome-words" id="welcome-words"></span>
-        </h2>
-
+        <p class="eyebrow" data-config="welcome.eyebrow">Scene II · The Midnight Reveal</p>
+        <div class="title-3d-stage">
+          <h2 id="welcome-heading" class="welcome-headline-3d" aria-label="HAPPY NEW YEAR 2027">
+            <span class="welcome-words" id="welcome-words"></span>
+          </h2>
+          <div class="headline-reflection" aria-hidden="true" id="headline-reflection">HAPPY NEW YEAR 2027</div>
+        </div>
         <div class="glass-card welcome-card">
           <p class="welcome-lead" data-config="welcome.lead"></p>
-          <div class="welcome-stats" id="welcome-stats"></div>
         </div>
-
         <div class="step-nav">
-          <button type="button" class="btn-nav btn-back" data-action="prev">
-            <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-              <path d="M19 12H5m6 6-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span data-config="labels.back">Back</span>
-          </button>
-          <button type="button" class="btn-nav btn-next" data-action="next">
-            <span data-config="labels.next">Next</span>
-            <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-              <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
+          <button type="button" class="btn-nav btn-back" data-action="prev">← <span data-config="labels.back">Back</span></button>
+          <button type="button" class="btn-nav btn-next" data-action="next"><span data-config="labels.next">Next</span> →</button>
         </div>
       </div>
     </section>
 
-    <!-- STEP 3: MEMORY LANE -->
-    <section class="step-section" id="step-3" data-step-index="3" aria-labelledby="memories-heading" hidden>
-      <div class="section-inner memories-inner">
+    <!-- SCENE 3: MAGICAL ANIMATED PHOTO GALLERY (6 MODES, 12+ PHOTOS) -->
+    <section class="step-section" id="scene-3" data-scene-index="3" aria-labelledby="gallery-heading" hidden>
+      <div class="section-inner gallery-inner">
         <div class="section-header">
-          <p class="eyebrow" data-config="memories.eyebrow">Looking Back With Gratitude</p>
-          <h2 id="memories-heading" class="section-title gold-gradient-text" data-config="memories.title">Memory Lane</h2>
-          <p class="section-subtitle" data-config="memories.subtitle"></p>
+          <p class="eyebrow" data-config="gallery.eyebrow">Scene III · Interactive Memory Archive</p>
+          <h2 id="gallery-heading" class="section-title gold-gradient-text" data-config="gallery.title">A Journey of Memories</h2>
+          <p class="section-subtitle" data-config="gallery.subtitle"></p>
         </div>
-
-        <div class="memory-grid" id="memory-grid" role="list">
-          <!-- Populated from config.js -->
-        </div>
-
+        <div id="gallery-mount" class="gallery-mount"></div>
         <div class="step-nav">
-          <button type="button" class="btn-nav btn-back" data-action="prev">
-            <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-              <path d="M19 12H5m6 6-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span data-config="labels.back">Back</span>
-          </button>
-          <button type="button" class="btn-nav btn-next" data-action="next">
-            <span data-config="labels.next">Next</span>
-            <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-              <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
+          <button type="button" class="btn-nav btn-back" data-action="prev">← <span data-config="labels.back">Back</span></button>
+          <button type="button" class="btn-nav btn-next" data-action="next"><span data-config="labels.next">Next</span> →</button>
         </div>
       </div>
     </section>
 
-    <!-- STEP 4: NEW YEAR WISHES -->
-    <section class="step-section" id="step-4" data-step-index="4" aria-labelledby="wishes-heading" hidden>
+    <!-- SCENE 4: MAGICAL NIGHT GARDEN WISHES -->
+    <section class="step-section" id="scene-4" data-scene-index="4" aria-labelledby="wishes-heading" hidden>
       <div class="section-inner wishes-inner">
         <div class="section-header">
-          <p class="eyebrow" data-config="wishes.eyebrow">Constellations of Good Wishes</p>
-          <h2 id="wishes-heading" class="section-title gold-gradient-text" data-config="wishes.title">New Year Wishes</h2>
+          <p class="eyebrow" data-config="wishes.eyebrow">Scene IV · Magical Night Garden</p>
+          <h2 id="wishes-heading" class="section-title gold-gradient-text" data-config="wishes.title">Six Wishes For You</h2>
           <p class="section-subtitle" data-config="wishes.subtitle"></p>
         </div>
-
-        <div class="wishes-grid" id="wishes-grid" role="list">
-          <!-- Populated from config.js -->
-        </div>
-
+        <div class="wishes-flip-grid" id="wishes-grid" role="list"></div>
+        <div class="garden-silhouette" aria-hidden="true"></div>
         <div class="step-nav">
-          <button type="button" class="btn-nav btn-back" data-action="prev">
-            <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-              <path d="M19 12H5m6 6-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span data-config="labels.back">Back</span>
-          </button>
-          <button type="button" class="btn-nav btn-next" data-action="next">
-            <span data-config="labels.next">Next</span>
-            <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-              <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
+          <button type="button" class="btn-nav btn-back" data-action="prev">← <span data-config="labels.back">Back</span></button>
+          <button type="button" class="btn-nav btn-next" data-action="next"><span data-config="labels.next">Next</span> →</button>
         </div>
       </div>
     </section>
 
-    <!-- STEP 5: SURPRISE REVEAL -->
-    <section class="step-section" id="step-5" data-step-index="5" aria-labelledby="surprise-heading" hidden>
+    <!-- SCENE 5: SPECIAL MEMORY BOX -->
+    <section class="step-section" id="scene-5" data-scene-index="5" aria-labelledby="box-heading" hidden>
       <div class="section-inner surprise-inner">
         <div class="section-header">
-          <p class="eyebrow" data-config="surprise.eyebrow">Something Kept Just For You</p>
-          <h2 id="surprise-heading" class="section-title gold-gradient-text" data-config="surprise.title">A Mystery Gift</h2>
-          <p class="section-subtitle" id="surprise-hint" data-config="surprise.hint"></p>
+          <p class="eyebrow" data-config="memoryBox.eyebrow">Scene V · The Hidden Keepsake</p>
+          <h2 id="box-heading" class="section-title gold-gradient-text" data-config="memoryBox.title">Special Memory Box</h2>
+          <p class="section-subtitle" id="box-hint" data-config="memoryBox.hint"></p>
         </div>
 
         <div class="gift-stage" id="gift-stage">
+          <div class="gift-spotlight" aria-hidden="true"></div>
           <div class="gift-aura" aria-hidden="true"></div>
           <div class="gift-rays" aria-hidden="true"></div>
+          <div class="box-emerging-photos" id="box-emerging-photos" aria-hidden="true"></div>
 
-          <button type="button" class="gift-box" id="gift-box-btn" aria-label="Open your New Year mystery gift box">
+          <button type="button" class="gift-box" id="gift-box-btn" aria-label="Open the special memory box">
             <div class="gift-shadow" aria-hidden="true"></div>
             <div class="gift-core-glow" aria-hidden="true"></div>
-
-            <!-- Gift Lid & Bow -->
             <div class="gift-lid" id="gift-lid">
               <div class="gift-bow">
                 <span class="bow-loop bow-left"></span>
@@ -256,101 +168,94 @@
                 <span class="bow-knot"></span>
               </div>
               <div class="lid-top"></div>
-              <div class="lid-front">
-                <span class="ribbon-vert"></span>
-              </div>
+              <div class="lid-front"><span class="ribbon-vert"></span></div>
             </div>
-
-            <!-- Gift Body -->
             <div class="gift-body">
               <span class="ribbon-vert"></span>
               <span class="ribbon-horiz"></span>
               <span class="gift-shimmer"></span>
             </div>
-
-            <!-- Floating Sparkle Dots Around Gift -->
             <span class="gift-spark gs-1" aria-hidden="true">✦</span>
             <span class="gift-spark gs-2" aria-hidden="true">✧</span>
             <span class="gift-spark gs-3" aria-hidden="true">✦</span>
             <span class="gift-spark gs-4" aria-hidden="true">•</span>
           </button>
 
-          <!-- Revealed Surprise Message -->
-          <div class="glass-card surprise-reveal-card" id="surprise-reveal-card" aria-live="polite" hidden>
-            <div class="reveal-badge" aria-hidden="true">🎁</div>
-            <h3 class="reveal-heading gold-gradient-text" data-config="surprise.revealHeading">
-              A little surprise for someone special.
-            </h3>
-            <p class="reveal-subtext" data-config="surprise.revealSubtext"></p>
-            <button type="button" class="btn-hero btn-hero-sm" id="surprise-continue-btn">
+          <div class="glass-card surprise-reveal-card" id="box-reveal-card" aria-live="polite" hidden>
+            <p class="reveal-line-1" data-config="memoryBox.revealLine1">Some people make life more beautiful.</p>
+            <p class="reveal-line-2 gold-gradient-text" data-config="memoryBox.revealLine2">And you are one of them.</p>
+            <button type="button" class="btn-hero btn-hero-sm" id="box-continue-btn">
               <span class="btn-hero-glow" aria-hidden="true"></span>
-              <span class="btn-hero-content">
-                <span data-config="surprise.nextButtonText">Read Final Message</span>
-                <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-                  <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </span>
+              <span class="btn-hero-content"><span data-config="memoryBox.nextButtonText">Open Your Letter</span> →</span>
             </button>
           </div>
         </div>
 
-        <div class="step-nav" id="surprise-nav">
-          <button type="button" class="btn-nav btn-back" data-action="prev">
-            <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-              <path d="M19 12H5m6 6-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <span data-config="labels.back">Back</span>
-          </button>
-          <button type="button" class="btn-nav btn-next" data-action="next" id="surprise-next-btn">
-            <span data-config="labels.next">Next</span>
-            <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-              <path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
+        <div class="step-nav">
+          <button type="button" class="btn-nav btn-back" data-action="prev">← <span data-config="labels.back">Back</span></button>
+          <button type="button" class="btn-nav btn-next" data-action="next" id="box-next-btn"><span data-config="labels.next">Next</span> →</button>
         </div>
       </div>
     </section>
 
-    <!-- STEP 6: SPECIAL THANK YOU, COUNTDOWN & GRAND FINALE -->
-    <section class="step-section" id="step-6" data-step-index="6" aria-labelledby="thankyou-heading" hidden>
+    <!-- SCENE 6: PERSONAL THANK YOU LETTER IN ANIMATED ENVELOPE -->
+    <section class="step-section" id="scene-6" data-scene-index="6" aria-labelledby="letter-heading" hidden>
       <div class="section-inner thankyou-inner">
-        <!-- Phase A: Typewriter Thank You Letter -->
-        <div class="letter-phase" id="letter-phase">
-          <p class="eyebrow" data-config="thankYou.eyebrow">From My Heart to Yours</p>
-          <h2 id="thankyou-heading" class="section-title gold-gradient-text" data-config="thankYou.title">A Special Thank You</h2>
+        <div class="section-header">
+          <p class="eyebrow" data-config="letter.eyebrow">Scene VI · Sealed With Gratitude</p>
+          <h2 id="letter-heading" class="section-title gold-gradient-text" data-config="letter.title">A Personal Thank You Letter</h2>
+          <p class="section-subtitle" id="envelope-hint" data-config="letter.envelopeHint"></p>
+        </div>
 
-          <article class="glass-card letter-card" aria-label="Special thank you message">
+        <!-- Sealed Animated Envelope -->
+        <div class="envelope-stage" id="envelope-stage">
+          <button type="button" class="envelope-btn" id="envelope-btn" aria-label="Open your thank you envelope">
+            <div class="env-back"></div>
+            <div class="env-paper-peek">
+              <span>To: Someone Special</span>
+            </div>
+            <div class="env-front"></div>
+            <div class="env-flap"></div>
+            <div class="wax-seal" aria-hidden="true">❤️</div>
+          </button>
+        </div>
+
+        <!-- Unfolded Letter Card -->
+        <div class="letter-open-wrap" id="letter-open-wrap" hidden>
+          <div class="glowing-heart-emblem" aria-hidden="true">❤️</div>
+          <article class="glass-card letter-card" aria-label="Personal thank you letter">
             <span class="corner corner-tl" aria-hidden="true"></span>
             <span class="corner corner-tr" aria-hidden="true"></span>
             <span class="corner corner-bl" aria-hidden="true"></span>
             <span class="corner corner-br" aria-hidden="true"></span>
-
             <div class="letter-scroll" id="letter-scroll">
               <div class="letter-body" id="letter-body"></div>
               <span class="type-cursor" id="type-cursor" aria-hidden="true"></span>
             </div>
-
             <div class="letter-footer">
-              <span class="letter-signature" id="letter-signature" data-config="thankYou.signature"></span>
-              <button type="button" class="btn-subtle" id="skip-countdown-btn" data-config="labels.skipToCountdown">
-                Skip to Countdown
-              </button>
+              <span class="letter-signature" id="letter-signature" data-config="letter.signature"></span>
+              <button type="button" class="btn-subtle" id="fast-finish-letter-btn">Finish Typing</button>
             </div>
           </article>
-
-          <div class="step-nav">
-            <button type="button" class="btn-nav btn-back" data-action="prev">
-              <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true">
-                <path d="M19 12H5m6 6-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              <span data-config="labels.back">Back</span>
+          <div class="letter-next-wrap" id="letter-next-wrap" hidden>
+            <button type="button" class="btn-hero" id="one-last-surprise-btn">
+              <span class="btn-hero-glow" aria-hidden="true"></span>
+              <span class="btn-hero-content">✨ <span data-config="letter.buttonText">One Last Surprise</span></span>
             </button>
           </div>
         </div>
 
-        <!-- Phase B: Dramatic 5-Second Countdown -->
-        <div class="countdown-phase" id="countdown-phase" hidden aria-live="assertive">
-          <p class="countdown-label" data-config="thankYou.countdownLabel">Celebrating 2027 in…</p>
+        <div class="step-nav">
+          <button type="button" class="btn-nav btn-back" data-action="prev">← <span data-config="labels.back">Back</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCENE 7: DRAMATIC 5-SECOND COUNTDOWN & GRAND FINALE -->
+    <section class="step-section" id="scene-7" data-scene-index="7" aria-label="Final countdown and New Year 2027 grand finale" hidden>
+      <div class="section-inner finale-wrapper">
+        <div class="countdown-phase" id="countdown-phase">
+          <p class="countdown-label" data-config="finale.countdownLabel">A New Chapter Begins In…</p>
           <div class="countdown-ring-wrap">
             <span class="countdown-pulse-ring ring-a" aria-hidden="true"></span>
             <span class="countdown-pulse-ring ring-b" aria-hidden="true"></span>
@@ -358,26 +263,26 @@
           </div>
         </div>
 
-        <!-- Phase C: Grand Fireworks Finale -->
         <div class="finale-phase" id="finale-phase" hidden aria-live="polite">
           <div class="finale-halo" aria-hidden="true"></div>
-          <p class="eyebrow shimmer-pill">Midnight Celebration</p>
-          <h2 class="finale-line-1" data-config="thankYou.finaleLine1">THANK YOU FOR BEING MY CLOSEST PERSON ❤️</h2>
-          <p class="finale-line-2 gold-gradient-text" data-config="thankYou.finaleLine2">HAPPY NEW YEAR 2027 🎆</p>
-          <p class="finale-subline" data-config="thankYou.finaleSubline"></p>
+          <p class="eyebrow shimmer-pill">Grand Finale · 2027</p>
+          <h2 class="finale-line-1" data-config="finale.line1">THANK YOU FOR BEING MY CLOSEST PERSON ❤️</h2>
+          <p class="finale-line-2 gold-gradient-text" data-config="finale.line2">HAPPY NEW YEAR 2027</p>
+          <p class="finale-line-3" data-config="finale.line3">Here's to our next chapter.</p>
 
           <div class="finale-actions">
             <button type="button" class="btn-hero btn-hero-sm" id="replay-journey-btn">
               <span class="btn-hero-glow" aria-hidden="true"></span>
-              <span class="btn-hero-content" data-config="labels.replayJourney">Replay Journey</span>
+              <span class="btn-hero-content" data-config="labels.replay">Replay Entire Journey</span>
             </button>
             <button type="button" class="btn-nav btn-celebrate" id="celebrate-again-btn">
-              <span aria-hidden="true">🎆</span>
-              <span data-config="labels.celebrateAgain">Celebrate Again</span>
+              🎆 <span data-config="labels.celebrateAgain">Celebrate Again</span>
+            </button>
+            <button type="button" class="btn-nav" id="finale-fullscreen-btn">
+              ⛶ <span data-config="labels.fullscreen">Fullscreen</span>
             </button>
             <button type="button" class="btn-nav btn-music-final" id="finale-music-btn">
-              <span aria-hidden="true">♫</span>
-              <span id="finale-music-label" data-config="labels.unmuteMusic">Unmute Music</span>
+              ♫ <span id="finale-music-label" data-config="labels.unmuteMusic">Unmute Music</span>
             </button>
           </div>
         </div>
@@ -403,180 +308,141 @@
     </div>
   </div>
 
-  <!-- Mini Drone Guide Stage (Always Visible Above Sky & Beside Content) -->
+  <!-- Mini Drone Guide Stage -->
   <div id="drone-stage" class="drone-stage" aria-live="polite">
     <div id="drone-rig" class="drone-rig" data-mood="happy">
-      <!-- Directional Pointer Beacon (points smoothly toward the active button) -->
       <div id="drone-pointer" class="drone-pointer" aria-hidden="true">
         <span class="pointer-beam"></span>
         <span class="pointer-chevron">➤</span>
       </div>
 
-      <!-- Speech Bubble -->
       <div id="drone-bubble" class="drone-bubble" role="status">
         <div class="bubble-header">
           <span class="bubble-dot" aria-hidden="true"></span>
           <span class="bubble-name" id="drone-bubble-name">Nova</span>
-          <button type="button" class="bubble-replay" id="bubble-speak-btn" title="Read aloud" aria-label="Replay drone message audio">
-            🔊
-          </button>
+          <button type="button" class="bubble-replay" id="bubble-speak-btn" title="Read aloud" aria-label="Replay drone narration">🔊</button>
         </div>
         <p id="drone-bubble-text" class="bubble-text"></p>
         <span class="bubble-tail" aria-hidden="true"></span>
       </div>
 
-      <!-- Interactive Cute Mini Drone Body -->
-      <button type="button" id="drone-unit" class="drone-unit" aria-label="Mini drone guide Nova. Tap for a cheerful spin!">
+      <button type="button" id="drone-unit" class="drone-unit" aria-label="Mini drone guide Nova. Tap for a spin or tap 3 times for a secret surprise!">
         <span class="drone-halo" aria-hidden="true"></span>
         <span class="drone-thruster" aria-hidden="true"></span>
-        <span class="drone-hover-wrap" id="drone-hover-wrap">
+        <span class="drone-hover-wrap">
           <svg viewBox="0 0 220 164" class="drone-svg" aria-hidden="true">
             <defs>
               <linearGradient id="droneShell" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#ffffff" />
-                <stop offset="32%" stop-color="#e2e8f0" />
-                <stop offset="72%" stop-color="#94a3b8" />
-                <stop offset="100%" stop-color="#475569" />
+                <stop offset="0%" stop-color="#ffffff"/>
+                <stop offset="32%" stop-color="#e2e8f0"/>
+                <stop offset="72%" stop-color="#94a3b8"/>
+                <stop offset="100%" stop-color="#475569"/>
               </linearGradient>
               <linearGradient id="droneTrim" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#ffd166" />
-                <stop offset="50%" stop-color="#fff0b3" />
-                <stop offset="100%" stop-color="#a855f7" />
+                <stop offset="0%" stop-color="#ffd166"/>
+                <stop offset="50%" stop-color="#fff0b3"/>
+                <stop offset="100%" stop-color="#a855f7"/>
               </linearGradient>
               <linearGradient id="visorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stop-color="#172554" />
-                <stop offset="45%" stop-color="#050b1f" />
-                <stop offset="100%" stop-color="#020617" />
+                <stop offset="0%" stop-color="#172554"/>
+                <stop offset="45%" stop-color="#050b1f"/>
+                <stop offset="100%" stop-color="#020617"/>
               </linearGradient>
               <radialGradient id="eyeGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#e0f2fe" />
-                <stop offset="55%" stop-color="#38bdf8" />
-                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.1" />
+                <stop offset="0%" stop-color="#e0f2fe"/>
+                <stop offset="55%" stop-color="#38bdf8"/>
+                <stop offset="100%" stop-color="#0284c7" stop-opacity="0.1"/>
               </radialGradient>
               <radialGradient id="propBlurBlue" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.65" />
-                <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.22" />
-                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.65"/>
+                <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.22"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
               </radialGradient>
               <radialGradient id="propBlurGold" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stop-color="#ffd166" stop-opacity="0.65" />
-                <stop offset="70%" stop-color="#ffd166" stop-opacity="0.2" />
-                <stop offset="100%" stop-color="#ffd166" stop-opacity="0" />
+                <stop offset="0%" stop-color="#ffd166" stop-opacity="0.65"/>
+                <stop offset="70%" stop-color="#ffd166" stop-opacity="0.2"/>
+                <stop offset="100%" stop-color="#ffd166" stop-opacity="0"/>
               </radialGradient>
               <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
-                <feGaussianBlur stdDeviation="2.5" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
+                <feGaussianBlur stdDeviation="2.5" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
               </filter>
             </defs>
-
-            <!-- Rear Rotor Arms -->
             <g opacity="0.88">
-              <path d="M72 64 Q56 44 46 38" stroke="#64748b" stroke-width="5" stroke-linecap="round" fill="none" />
-              <ellipse cx="46" cy="34" rx="22" ry="5.5" fill="url(#propBlurGold)" />
-              <g class="rotor rotor-r1">
-                <line x1="25" y1="34" x2="67" y2="34" stroke="#ffe599" stroke-width="2.4" stroke-linecap="round" />
-              </g>
-              <circle cx="46" cy="34" r="3.5" fill="#ffd166" />
-
-              <path d="M148 64 Q164 44 174 38" stroke="#64748b" stroke-width="5" stroke-linecap="round" fill="none" />
-              <ellipse cx="174" cy="34" rx="22" ry="5.5" fill="url(#propBlurGold)" />
-              <g class="rotor rotor-r2">
-                <line x1="153" y1="34" x2="195" y2="34" stroke="#ffe599" stroke-width="2.4" stroke-linecap="round" />
-              </g>
-              <circle cx="174" cy="34" r="3.5" fill="#ffd166" />
+              <path d="M72 64 Q56 44 46 38" stroke="#64748b" stroke-width="5" stroke-linecap="round" fill="none"/>
+              <ellipse cx="46" cy="34" rx="22" ry="5.5" fill="url(#propBlurGold)"/>
+              <g class="rotor rotor-r1"><line x1="25" y1="34" x2="67" y2="34" stroke="#ffe599" stroke-width="2.4" stroke-linecap="round"/></g>
+              <circle cx="46" cy="34" r="3.5" fill="#ffd166"/>
+              <path d="M148 64 Q164 44 174 38" stroke="#64748b" stroke-width="5" stroke-linecap="round" fill="none"/>
+              <ellipse cx="174" cy="34" rx="22" ry="5.5" fill="url(#propBlurGold)"/>
+              <g class="rotor rotor-r2"><line x1="153" y1="34" x2="195" y2="34" stroke="#ffe599" stroke-width="2.4" stroke-linecap="round"/></g>
+              <circle cx="174" cy="34" r="3.5" fill="#ffd166"/>
             </g>
-
-            <!-- Side Arms & Front Rotors -->
             <g>
-              <path d="M62 84 Q38 72 26 62" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round" fill="none" />
-              <path d="M62 84 Q38 72 26 62" stroke="#475569" stroke-width="2" stroke-linecap="round" fill="none" />
-              <ellipse cx="26" cy="56" rx="27" ry="6.8" fill="url(#propBlurBlue)" />
-              <g class="rotor rotor-f1">
-                <line x1="2" y1="56" x2="50" y2="56" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" />
-              </g>
-              <circle cx="26" cy="56" r="4.8" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
-
-              <path d="M158 84 Q182 72 194 62" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round" fill="none" />
-              <path d="M158 84 Q182 72 194 62" stroke="#475569" stroke-width="2" stroke-linecap="round" fill="none" />
-              <ellipse cx="194" cy="56" rx="27" ry="6.8" fill="url(#propBlurBlue)" />
-              <g class="rotor rotor-f2">
-                <line x1="170" y1="56" x2="218" y2="56" stroke="#bae6fd" stroke-width="3" stroke-linecap="round" />
-              </g>
-              <circle cx="194" cy="56" r="4.8" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+              <path d="M62 84 Q38 72 26 62" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round" fill="none"/>
+              <path d="M62 84 Q38 72 26 62" stroke="#475569" stroke-width="2" stroke-linecap="round" fill="none"/>
+              <ellipse cx="26" cy="56" rx="27" ry="6.8" fill="url(#propBlurBlue)"/>
+              <g class="rotor rotor-f1"><line x1="2" y1="56" x2="50" y2="56" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/></g>
+              <circle cx="26" cy="56" r="4.8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+              <path d="M158 84 Q182 72 194 62" stroke="#cbd5e1" stroke-width="7" stroke-linecap="round" fill="none"/>
+              <path d="M158 84 Q182 72 194 62" stroke="#475569" stroke-width="2" stroke-linecap="round" fill="none"/>
+              <ellipse cx="194" cy="56" rx="27" ry="6.8" fill="url(#propBlurBlue)"/>
+              <g class="rotor rotor-f2"><line x1="170" y1="56" x2="218" y2="56" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/></g>
+              <circle cx="194" cy="56" r="4.8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
             </g>
-
-            <!-- Top Glowing Antenna -->
-            <line x1="110" y1="48" x2="110" y2="27" stroke="#cbd5e1" stroke-width="3.6" stroke-linecap="round" />
-            <circle cx="110" cy="22" r="9" fill="url(#propBlurGold)" class="drone-antenna-aura" />
-            <circle cx="110" cy="22" r="5" fill="#ffd166" id="drone-beacon-dot" filter="url(#softGlow)" />
-
-            <!-- Main Cute Pod Chassis -->
-            <ellipse cx="110" cy="128" rx="30" ry="7" fill="#0f172a" opacity="0.32" />
-            <rect x="60" y="48" width="100" height="74" rx="37" fill="url(#droneShell)" stroke="#f8fafc" stroke-width="1.8" />
-            <!-- Specular top highlight -->
-            <ellipse cx="110" cy="59" rx="30" ry="6" fill="#ffffff" opacity="0.65" />
-            <!-- Accent Side Ear Pods -->
-            <rect x="53" y="74" width="10" height="22" rx="5" fill="url(#droneTrim)" />
-            <rect x="157" y="74" width="10" height="22" rx="5" fill="url(#droneTrim)" />
-            <!-- Gold Belt Seam -->
-            <path d="M64 98 Q110 105 156 98" stroke="url(#droneTrim)" stroke-width="2" fill="none" opacity="0.8" />
-
-            <!-- Dark Glass Visor -->
-            <rect x="70" y="61" width="80" height="34" rx="17" fill="url(#visorGrad)" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.4" />
-            <path d="M79 67 Q110 61 141 67" stroke="#ffffff" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" fill="none" />
-
-            <!-- Expressive Eyes Group (normal / happy / heart / star) -->
+            <line x1="110" y1="48" x2="110" y2="27" stroke="#cbd5e1" stroke-width="3.6" stroke-linecap="round"/>
+            <circle cx="110" cy="22" r="9" fill="url(#propBlurGold)" class="drone-antenna-aura"/>
+            <circle cx="110" cy="22" r="5" fill="#ffd166" id="drone-beacon-dot" filter="url(#softGlow)"/>
+            <rect x="60" y="48" width="100" height="74" rx="37" fill="url(#droneShell)" stroke="#f8fafc" stroke-width="1.8"/>
+            <ellipse cx="110" cy="59" rx="30" ry="6" fill="#ffffff" opacity="0.65"/>
+            <rect x="53" y="74" width="10" height="22" rx="5" fill="url(#droneTrim)"/>
+            <rect x="157" y="74" width="10" height="22" rx="5" fill="url(#droneTrim)"/>
+            <path d="M64 98 Q110 105 156 98" stroke="url(#droneTrim)" stroke-width="2" fill="none" opacity="0.8"/>
+            <rect x="70" y="61" width="80" height="34" rx="17" fill="url(#visorGrad)" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.4"/>
+            <path d="M79 67 Q110 61 141 67" stroke="#ffffff" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" fill="none"/>
             <g id="drone-eyes-group" filter="url(#softGlow)">
-              <!-- Default Glowing Eyes -->
               <g class="eye-set eye-normal">
                 <g class="eye-pupil" id="drone-pupil-left">
-                  <ellipse cx="93" cy="78" rx="7.5" ry="9" fill="url(#eyeGlow)" />
-                  <circle cx="95.5" cy="74.5" r="2.6" fill="#ffffff" />
+                  <ellipse cx="93" cy="78" rx="7.5" ry="9" fill="url(#eyeGlow)"/>
+                  <circle cx="95.5" cy="74.5" r="2.6" fill="#ffffff"/>
                 </g>
                 <g class="eye-pupil" id="drone-pupil-right">
-                  <ellipse cx="127" cy="78" rx="7.5" ry="9" fill="url(#eyeGlow)" />
-                  <circle cx="129.5" cy="74.5" r="2.6" fill="#ffffff" />
+                  <ellipse cx="127" cy="78" rx="7.5" ry="9" fill="url(#eyeGlow)"/>
+                  <circle cx="129.5" cy="74.5" r="2.6" fill="#ffffff"/>
                 </g>
               </g>
-              <!-- Happy Arc Eyes -->
               <g class="eye-set eye-happy">
-                <path d="M84 80 Q93 69 102 80" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" fill="none" />
-                <path d="M118 80 Q127 69 136 80" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" fill="none" />
+                <path d="M84 80 Q93 69 102 80" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" fill="none"/>
+                <path d="M118 80 Q127 69 136 80" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round" fill="none"/>
               </g>
-              <!-- Heart Eyes -->
               <g class="eye-set eye-heart">
-                <path d="M93 85 C83 78 82 69 90 69 C92 69 93 72 93 72 C93 72 94 69 96 69 C104 69 103 78 93 85 Z" fill="#fb7185" />
-                <path d="M127 85 C117 78 116 69 124 69 C126 69 127 72 127 72 C127 72 128 69 130 69 C138 69 137 78 127 85 Z" fill="#fb7185" />
+                <path d="M93 85 C83 78 82 69 90 69 C92 69 93 72 93 72 C93 72 94 69 96 69 C104 69 103 78 93 85 Z" fill="#fb7185"/>
+                <path d="M127 85 C117 78 116 69 124 69 C126 69 127 72 127 72 C127 72 128 69 130 69 C138 69 137 78 127 85 Z" fill="#fb7185"/>
               </g>
-              <!-- Blush Dots -->
-              <ellipse cx="81" cy="87" rx="4.5" ry="2.2" fill="#f472b6" class="drone-blush" />
-              <ellipse cx="139" cy="87" rx="4.5" ry="2.2" fill="#f472b6" class="drone-blush" />
+              <ellipse cx="81" cy="87" rx="4.5" ry="2.2" fill="#f472b6" class="drone-blush"/>
+              <ellipse cx="139" cy="87" rx="4.5" ry="2.2" fill="#f472b6" class="drone-blush"/>
             </g>
-
-            <!-- Small Chest LED Display -->
-            <rect x="82" y="102" width="56" height="15" rx="7.5" fill="#060c1f" stroke="#ffd166" stroke-opacity="0.55" stroke-width="1.2" />
+            <rect x="82" y="102" width="56" height="15" rx="7.5" fill="#060c1f" stroke="#ffd166" stroke-opacity="0.55" stroke-width="1.2"/>
             <text id="drone-led-text" x="110" y="112.5" text-anchor="middle" fill="#ffd166" font-family="JetBrains Mono, monospace" font-size="8.6" font-weight="700" letter-spacing="0.8">HI!</text>
-
-            <!-- Cute Landing Skids / Thruster Ring -->
-            <path d="M88 121 L82 132 M132 121 L138 132" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round" />
-            <ellipse cx="110" cy="123.5" rx="13" ry="3" fill="#38bdf8" opacity="0.8" />
+            <path d="M88 121 L82 132 M132 121 L138 132" stroke="#94a3b8" stroke-width="3.2" stroke-linecap="round"/>
+            <ellipse cx="110" cy="123.5" rx="13" ry="3" fill="#38bdf8" opacity="0.8"/>
           </svg>
         </span>
       </button>
     </div>
   </div>
 
-  <!-- Custom Cursor Layer (Desktop non-touch only) -->
+  <!-- Custom Cursor Layer -->
   <div id="cursor-ring" class="cursor-ring" aria-hidden="true"></div>
   <div id="cursor-dot" class="cursor-dot" aria-hidden="true"></div>
 
-  <!-- Config & Libraries (Three.js + GSAP load smoothly with built-in offline fallbacks in script.js) -->
+  <!-- Config, Libraries & Modular App Scripts -->
   <script src="config.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="fireworks.js" defer></script>
+  <script src="drone.js" defer></script>
+  <script src="gallery.js" defer></script>
   <script src="script.js" defer></script>
 </body>
 </html>
