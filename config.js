@@ -1,23 +1,25 @@
 /**
- * New Year Magic 2027 — Central Customization Config
+ * New Year Magic 2027 – A Journey of Memories
  * ------------------------------------------------------------------
- * Edit ANY text, name, photo, wish, color, or music option here
- * without touching HTML, CSS, or JavaScript logic!
+ * CENTRAL CONFIGURATION FILE
+ * Edit names, messages, dates, photos, drone dialogue, wishes,
+ * music, and colors here — no need to touch any other code!
  */
 
 window.NYM_CONFIG = {
-  // General site branding
-  siteTitle: "New Year Magic 2027",
+  // Branding & Personalization
+  siteTitle: "New Year Magic 2027 – A Journey of Memories",
+  shortTitle: "New Year Magic 2027",
   year: "2027",
   recipientName: "My Closest Person",
-  senderName: "With all my gratitude",
+  senderName: "Always by your side",
   droneName: "Nova",
 
-  // Color Theme (applied directly to CSS custom properties at startup)
+  // Color Theme
   theme: {
-    bgDeep: "#040614",
+    bgDeep: "#030512",
     bgMid: "#0a0e29",
-    bgNebula: "#170f38",
+    bgNebula: "#1b1040",
     gold: "#ffd166",
     goldBright: "#fff0b3",
     goldDeep: "#d99416",
@@ -35,214 +37,279 @@ window.NYM_CONFIG = {
       "#38bdf8",
       "#7dd3fc",
       "#f8fafc",
-      "#f9a8d4",
+      "#fb7185",
       "#fbbf24"
     ]
   },
 
-  // Music & Voice Narration Settings
+  // Music, SFX & Voice Narration (Never autoplays before user interaction)
   music: {
-    enabledByDefault: true, // Starts automatically after first user interaction
-    volume: 0.42, // 0.0 to 1.0
-    // Optional: drop an MP3 into assets/ (e.g. "assets/theme.mp3") and set its path here.
-    // Leave empty ("") to use the built-in cinematic Web Audio instrumental track!
+    enabledByDefault: true,
+    volume: 0.42,
+    // Drop your own MP3 in assets/music/ (e.g., "assets/music/theme.mp3")
+    // Leave "" to play the built-in cinematic Web Audio instrumental soundtrack!
     customAudioUrl: "",
-    // Enable subtle firework/chime sound effects synced with the mute toggle
+    // Optional custom SFX file for countdown/finale
     sfxEnabled: true,
-    // Optional spoken drone narration via browser Web Speech API
     voiceNarrationDefault: false,
-    voiceRate: 1.02,
+    voiceRate: 1.0,
     voicePitch: 1.12
   },
 
-  // Timing Settings (milliseconds / seconds)
-  timing: {
-    loadingMinMs: 1400,
-    typewriterCharMs: 28, // Speed per character on Step 6
-    typewriterParagraphPauseMs: 520, // Pause between paragraphs
-    countdownStart: 5, // Seconds for the final countdown
-    autoAdvanceAfterRevealMs: 0 // Set e.g. 6000 to auto-fly to Step 6 after gift reveal; 0 = manual button click
+  // Subtle Ambient Effects
+  effects: {
+    snowfall: true,
+    butterflies: true,
+    floatingHearts: true,
+    cursorSparkles: true
   },
 
-  // Step 1: Cinematic Intro
-  intro: {
-    eyebrow: "A Magical Journey Awaits",
+  // Timing Settings
+  timing: {
+    openingFadeMs: 1900,
+    openingLineIntervalMs: 2500,
+    typewriterCharMs: 28,
+    typewriterParagraphPauseMs: 540,
+    countdownStart: 5,
+    kenBurnsIntervalMs: 6500
+  },
+
+  // 1. Cinematic Opening
+  opening: {
+    eyebrow: "A Short Cinematic Story For Someone Special",
     titleTop: "New Year Magic",
     titleYear: "2027",
-    subtitle: "Step beneath the midnight sky and let your personal drone guide you through gratitude, memories, and a sparkling new beginning.",
-    buttonText: "Start Journey",
-    droneMessage: "Hey! Welcome to New Year Magic 2027! I have a special journey planned for you.",
+    subtitle: "A Journey of Memories — crafted like a quiet night sky just for you.",
+    buttonText: "✨ Start the Magic",
+    droneLines: [
+      "Hey! I've been waiting for you.",
+      "Tonight, I have a very special journey planned for you.",
+      "Are you ready to explore it?"
+    ],
     droneLed: "HI!"
   },
 
-  // Step 2: New Year Welcome
+  // 2. Happy New Year Reveal
   welcome: {
-    eyebrow: "A Brand New Chapter Begins",
+    eyebrow: "Scene II · The Midnight Reveal",
     headline: "HAPPY NEW YEAR 2027",
-    lead: "May this midnight sky light up every dream waiting for you, fill your days with warmth, and turn small moments into unforgettable magic.",
-    highlights: [
-      { label: "New Dreams", value: "365" },
-      { label: "Fresh Starts", value: "∞" },
-      { label: "Magic Level", value: "2027%" }
+    lead: "Here's to every laugh we carried into midnight, every dream waiting ahead, and the magic of starting a brand-new year together.",
+    droneLines: [
+      "Welcome to a brand-new chapter!",
+      "Let's celebrate the beautiful moments that brought us here."
     ],
-    droneMessage: "Let's welcome a beautiful new beginning!",
     droneLed: "2027"
   },
 
-  // Step 3: Memory Lane (Replace image paths in assets/ with your own photos!)
-  memories: {
-    eyebrow: "Looking Back With Gratitude",
-    title: "Memory Lane",
-    subtitle: "Tap any glowing frame to relive the story behind it. Replace these images anytime in config.js and the assets/ folder.",
-    droneMessage: "Every moment from the past year has a special story.",
+  // 3. Magical Animated Photo Gallery (12 photos! Easily replace files in assets/photos/)
+  gallery: {
+    eyebrow: "Scene III · Interactive Memory Archive",
+    title: "A Journey of Memories",
+    subtitle: "Switch between 6 cinematic viewing styles, click any memory to zoom in, or upload your own photos right here.",
+    droneLines: [
+      "Every picture has a beautiful story.",
+      "These are the moments worth remembering."
+    ],
     droneLed: "SNAP",
-    items: [
+    photos: [
       {
-        image: "assets/memory-1.jpg",
+        src: "assets/photos/photo-01.jpg",
         title: "Golden Hour Laughter",
-        date: "Spring 2026",
-        caption: "The kind of effortless laughter that turns an ordinary sunset into a memory we never want to fade."
+        date: "Jan 2026",
+        caption: "Two silhouettes against sunset gold, laughing like time had completely paused."
       },
       {
-        image: "assets/memory-2.jpg",
+        src: "assets/photos/photo-02.jpg",
         title: "Midnight Coffee & Talks",
-        date: "Summer 2026",
-        caption: "Late-night conversations under warm string lights where hours felt like minutes and everything made sense."
+        date: "Feb 2026",
+        caption: "Warm mugs, fairy lights, and late-night conversations that made everything lighter."
       },
       {
-        image: "assets/memory-3.jpg",
+        src: "assets/photos/photo-03.jpg",
         title: "Chasing Horizon Lights",
-        date: "Late Summer 2026",
-        caption: "Winding roads, favorite playlists, and the quiet joy of watching city lights glow below a starry sky."
+        date: "Mar 2026",
+        caption: "Coastal curves, glowing light trails, and the freedom of a road trip under the stars."
       },
       {
-        image: "assets/memory-4.jpg",
+        src: "assets/photos/photo-04.jpg",
         title: "Stargazing & Wishes",
-        date: "Autumn 2026",
-        caption: "Under a vast velvet sky, whispering quiet hopes for tomorrow and celebrating how far we had already come."
+        date: "Apr 2026",
+        caption: "Lantern light and a shooting star crossing the Milky Way while we wished for tomorrow."
       },
       {
-        image: "assets/memory-5.jpg",
+        src: "assets/photos/photo-05.jpg",
         title: "Lanterns of Hope",
-        date: "Festive Season 2026",
-        caption: "Sending glowing wishes drifting upward into the night, grateful for every light that guided our path."
+        date: "May 2026",
+        caption: "Dozens of glowing wishes drifting peacefully over mirror-dark water."
       },
       {
-        image: "assets/memory-6.jpg",
+        src: "assets/photos/photo-06.jpg",
         title: "Sparklers Into Tomorrow",
-        date: "New Year's Eve",
-        caption: "Holding bright golden sparks against the midnight blue—ready to step side by side into 2027."
+        date: "Jun 2026",
+        caption: "Golden sparks spinning bright between us against the deep indigo sky."
+      },
+      {
+        src: "assets/photos/photo-07.jpg",
+        title: "Rainy Window Lights",
+        date: "Jul 2026",
+        caption: "Raindrops on warm cafe glass while city lights bloomed into soft bokeh colors."
+      },
+      {
+        src: "assets/photos/photo-08.jpg",
+        title: "Bonfire Under the Stars",
+        date: "Aug 2026",
+        caption: "Crackling embers rising toward the constellations beside the quiet midnight tide."
+      },
+      {
+        src: "assets/photos/photo-09.jpg",
+        title: "Snowy Evening Stroll",
+        date: "Sep 2026",
+        caption: "Golden streetlamps glowing softly over quiet winter paths and falling snow."
+      },
+      {
+        src: "assets/photos/photo-10.jpg",
+        title: "Mountain Sunrise Promise",
+        date: "Oct 2026",
+        caption: "Standing above the clouds watching rose and gold light wake up the horizon."
+      },
+      {
+        src: "assets/photos/photo-11.svg",
+        title: "Ferris Wheel Lights",
+        date: "Nov 2026",
+        caption: "Spinning slowly above the harbor as violet and gold lights painted the water."
+      },
+      {
+        src: "assets/photos/photo-12.jpg",
+        title: "Midnight Fireworks",
+        date: "Dec 2026",
+        caption: "A sky bursting with purple, silver, and gold reflected across a still midnight lake."
       }
     ]
   },
 
-  // Step 4: New Year Wishes
+  // 4. Night Garden Wishes (6 flipping cards)
   wishes: {
-    eyebrow: "Constellations of Good Wishes",
-    title: "New Year Wishes",
-    subtitle: "Tap any wish card to send an extra burst of starlight into the 2027 sky.",
-    droneMessage: "May this year bring you countless reasons to smile!",
+    eyebrow: "Scene IV · Magical Night Garden",
+    title: "Six Wishes For You",
+    subtitle: "Tap each glowing card to flip it open and reveal a wish planted for your 2027.",
+    droneMessage: "Every lantern holds a wish! Tap the cards to flip them open.",
     droneLed: "WISH",
     items: [
       {
-        id: "happiness",
         title: "Happiness",
         icon: "✨",
         accent: "#ffd166",
-        accentSoft: "rgba(255, 209, 102, 0.22)",
-        tag: "Joy & Warmth",
-        text: "May gentle mornings, bright laughter, and peaceful nights fill your heart with genuine joy all year long."
+        frontHint: "Tap to open wish",
+        message: "May 2027 wrap your everyday moments in effortless laughter, warm mornings, and quiet contentment that stays."
       },
       {
-        id: "success",
         title: "Success",
         icon: "🚀",
         accent: "#38bdf8",
-        accentSoft: "rgba(56, 189, 248, 0.22)",
-        tag: "Growth & Purpose",
-        text: "May your hard work bloom into milestones you're proud of, opening doors you once only dared to imagine."
+        frontHint: "Tap to open wish",
+        message: "May every dream you've worked quietly toward blossom brightly and carry you farther than you imagined."
       },
       {
-        id: "health",
-        title: "Health",
-        icon: "🌿",
-        accent: "#34d399",
-        accentSoft: "rgba(52, 211, 153, 0.2)",
-        tag: "Energy & Calm",
-        text: "May you feel strong in body, calm in mind, and wonderfully rested through every season of 2027."
+        title: "Peace",
+        icon: "🌙",
+        accent: "#c084fc",
+        frontHint: "Tap to open wish",
+        message: "May your mind stay gentle and calm even on busy days, surrounded by stillness, rest, and soft light."
       },
       {
-        id: "friendship",
         title: "Friendship",
         icon: "💜",
-        accent: "#a855f7",
-        accentSoft: "rgba(168, 85, 247, 0.24)",
-        tag: "Connection & Care",
-        text: "May we stay close through every twist and turn, always surrounded by kindness, loyalty, and shared smiles."
+        accent: "#f472b6",
+        frontHint: "Tap to open wish",
+        message: "May we stay close through every high and low—sharing honesty, silly jokes, and unwavering support."
       },
       {
-        id: "adventures",
+        title: "Beautiful Memories",
+        icon: "📸",
+        accent: "#fbbf24",
+        frontHint: "Tap to open wish",
+        message: "May this new year give us dozens more unforgettable snapshots, spontaneous nights, and stories to retell."
+      },
+      {
         title: "New Adventures",
         icon: "🧭",
-        accent: "#f472b6",
-        accentSoft: "rgba(244, 114, 182, 0.22)",
-        tag: "Wonder & Discovery",
-        text: "May unexpected journeys, new horizons, and spontaneous memories make 2027 your most unforgettable chapter yet."
+        accent: "#34d399",
+        frontHint: "Tap to open wish",
+        message: "May unfamiliar roads, sparkling horizons, and joyful surprises make 2027 your most magical chapter yet."
       }
     ]
   },
 
-  // Step 5: Surprise Reveal
-  surprise: {
-    eyebrow: "Something Kept Just For You",
-    title: "A Mystery Gift",
-    hint: "Tap the glowing gift box to open your surprise!",
-    droneMessageBefore: "Ooh! There's a glowing surprise box waiting for you. Give it a tap!",
-    droneMessageAfter: "A little surprise for someone special. Ready for the final message?",
+  // 5. Special Memory Box
+  memoryBox: {
+    eyebrow: "Scene V · The Hidden Keepsake",
+    title: "Special Memory Box",
+    hint: "Click the glowing mystery gift box to unlock what's inside…",
+    droneBefore: "Ooh! Look at that glowing gift box… give it a tap to see what floats out!",
+    droneAfter: "Some people truly make life feel brighter. Ready for your letter?",
     droneLedBefore: "GIFT",
-    droneLedAfter: "YAY!",
-    revealHeading: "A little surprise for someone special.",
-    revealSubtext: "No box could ever hold how grateful I am for you—so I wrapped up a sky full of fireworks, memories, and a heartfelt message just ahead.",
-    nextButtonText: "Read Final Message"
+    droneLedAfter: "♥",
+    revealLine1: "Some people make life more beautiful.",
+    revealLine2: "And you are one of them.",
+    nextButtonText: "Open Your Letter"
   },
 
-  // Step 6: Special Thank You Message, Countdown & Finale
-  thankYou: {
-    eyebrow: "From My Heart to Yours",
-    title: "A Special Thank You",
-    droneMessageTyping: "I saved the most meaningful part for right here.",
-    droneMessageCountdown: "Get ready… midnight magic in 5!",
-    droneMessageFinale: "Happy New Year 2027! Thank you for being so wonderful!",
-    droneLedTyping: "♥",
-    droneLedFinale: "2027",
-    // Exact paragraphs typed sequentially
+  // 6. Personal Thank You Letter inside Animated Envelope
+  letter: {
+    eyebrow: "Scene VI · Sealed With Gratitude",
+    title: "A Personal Thank You Letter",
+    envelopeHint: "Tap the golden heart seal to open your envelope",
+    droneEnvelope: "I tucked a handwritten letter inside this envelope just for you.",
+    droneTyping: "Take your time reading every word…",
+    droneDone: "Whenever you're ready, tap 'One Last Surprise'!",
+    droneLed: "♥",
     paragraphs: [
-      "Before we begin this new year, I just want to say thank you for being my closest person.",
-      "Thank you for understanding me, supporting me and being there through every good and difficult moment.",
-      "You made this past year more memorable and special.",
-      "I'm grateful for every conversation, every laugh and every memory we shared.",
-      "Here's to another year of happiness, beautiful memories and new adventures together.",
+      "Before we start another beautiful year, I just want to thank you.",
+      "Thank you for being my closest person.",
+      "Thank you for understanding me, supporting me and standing beside me through every good and difficult moment.",
+      "Thank you for all the conversations, the laughter, the silly moments and the unforgettable memories.",
+      "Some moments become special because of the person we share them with.",
+      "And you made this past year so much more meaningful.",
+      "No matter where life takes us, I will always be grateful for the memories we have created together.",
+      "Here's to another year of happiness, new adventures and beautiful memories.",
       "Thank you for being such an important part of my life.",
-      "Happy New Year 2027!"
+      "Happy New Year 2027! ❤️"
     ],
-    signature: "Forever grateful for you ✦",
-    countdownLabel: "Celebrating 2027 in…",
-    finaleLine1: "THANK YOU FOR BEING MY CLOSEST PERSON ❤️",
-    finaleLine2: "HAPPY NEW YEAR 2027 🎆",
-    finaleSubline: "May every star above shine a little brighter for you this year."
+    signature: "With all my heart ✦",
+    buttonText: "One Last Surprise"
   },
 
-  // Navigation & UI Labels
+  // 7. Final Countdown & Grand Finale
+  finale: {
+    countdownLabel: "A New Chapter Begins In…",
+    droneCountdown: "Hold on! Magic is counting down!",
+    droneFinale: "Happy New Year 2027! Here's to our next chapter!",
+    line1: "THANK YOU FOR BEING MY CLOSEST PERSON ❤️",
+    line2: "HAPPY NEW YEAR 2027",
+    line3: "Here's to our next chapter."
+  },
+
+  // Hidden Interactive Star Easter Eggs (click the glowing gold stars in the sky!)
+  easterEggs: [
+    "Secret Star #1: You are someone's favorite reason to smile today ✨",
+    "Secret Star #2: Here's a little wish pocket — good luck is heading your way in 2027 🍀",
+    "Secret Star #3: Remember how proud you should be of everything you survived this year 🌙",
+    "Secret Star #4: Nova whispers: \"Psst… tap me 3 times for a hidden heart shower!\" 💫"
+  ],
+  droneSecretMessage: "You found Nova's secret! Wishing you a million sparkling smiles in 2027 ❤️",
+
+  // Navigation Labels
   labels: {
-    steps: ["Intro", "Welcome", "Memories", "Wishes", "Surprise", "Thank You"],
+    steps: ["Opening", "2027", "Memories", "Wishes", "Gift Box", "Letter", "Finale"],
     back: "Back",
     next: "Next",
-    replayJourney: "Replay Journey",
+    replay: "Replay Entire Journey",
     celebrateAgain: "Celebrate Again",
     muteMusic: "Mute Music",
     unmuteMusic: "Unmute Music",
     voiceOn: "Voice On",
     voiceOff: "Voice Off",
-    skipToCountdown: "Skip to Countdown"
+    fullscreen: "Fullscreen",
+    exitFullscreen: "Exit Fullscreen"
   }
 };
