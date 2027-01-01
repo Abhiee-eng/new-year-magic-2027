@@ -1,70 +1,53 @@
-# New Year Magic 2027 🎆
+# New Year Magic 2027 – A Journey of Memories 🎆
 
-A cinematic, interactive New Year 2027 celebration website guided by **Nova**, an animated futuristic mini drone with glowing eyes, rotating propellers, live chest LED display, stardust flight trails, and optional voice narration.
+A cinematic, emotional, interactive New Year 2027 celebration website guided by **Nova**, an animated futuristic mini drone.
 
-## Features
-
-- **Cinematic Loading Screen**: Animated hovering drone intro before revealing the starry sky.
-- **3D Starry Night & Fireworks Engine**:
-  - Three.js WebGL starfield, floating nebula dust & subtle camera parallax (with a smooth built-in Canvas2D fallback if opened offline).
-  - Multi-type physics fireworks (`peony`, `chrysanthemum`, `willow`, `ring`, `double-ring`, `heart`) + metallic confetti + shooting stars.
-  - Tap/click anywhere on the open midnight sky to launch an interactive firework.
-- **Cute Mini Drone Guide ("Nova")**:
-  - Smooth curved flights between sections with realistic tilt banking and stardust trails.
-  - Expressive animated eyes, 4 spinning propellers, live LED display (`HI!`, `2027`, `SNAP`, `WISH`, `GIFT`, `5..1`, `♥`), speech bubbles, and directional pointer halo toward the next action.
-  - Playful reaction when clicked/tapped, celebration spin bursts, and a circular 3D-depth orbit during the grand finale.
-  - Optional voice narration via the Web Speech API (toggle anytime).
-- **6-Step Interactive Story**:
-  1. **Cinematic Intro**: Starry night, drone arrival, and glowing `Start Journey` CTA.
-  2. **New Year Welcome**: Animated golden `"HAPPY NEW YEAR 2027"`, confetti, and small fireworks.
-  3. **Memory Lane**: Glowing floating photo gallery with interactive lightbox modal and easy photo replacement.
-  4. **New Year Wishes**: Interactive wish cards for Happiness, Success, Health, Friendship, and New Adventures.
-  5. **Surprise Reveal**: Interactive 3D-styled glowing gift box that opens with lid launch, sparkles, confetti, and fireworks.
-  6. **Special Thank You & Grand Finale**: Emotional typewriter message, dramatic `5 → 4 → 3 → 2 → 1` countdown, sustained grand fireworks show, orbiting drone, and replay controls.
-- **Built-in Festive Music**: Synthesized warm celesta/harp + ambient pad track using the Web Audio API (no external audio required!), plus support for your own custom MP3.
-- **Accessibility & Polish**: Full responsive layout (mobile, tablet, laptop, desktop), keyboard navigation (`ArrowLeft` / `ArrowRight` / `Escape`), `prefers-reduced-motion` support, touch-friendly controls, and custom glowing desktop cursor.
+## Live Link
+- **https://abhiee-eng.github.io/new-year-magic-2027/**
 
 ## Project Structure
 
 ```text
 new-year-magic-2027/
-├── index.html          # Structure, HUD, mini drone SVG, all 6 step sections, lightbox
-├── style.css           # Midnight sky glassmorphism design, 3D gift box, animations, responsive styles
-├── script.js           # Three.js/Canvas sky, fireworks, confetti, drone controller, audio & story flow
-├── config.js           # All editable messages, names, photos, colors, and music settings
-├── assets/             # Memory images & favicon
-│   ├── favicon.svg
-│   ├── memory-1.jpg
-│   ├── memory-2.jpg
-│   ├── memory-3.jpg
-│   ├── memory-4.jpg
-│   ├── memory-5.jpg
-│   └── memory-6.jpg
+├── index.html          # All 7 cinematic scenes, HUD, envelope, gift box & Nova SVG
+├── style.css           # Midnight theme, 3D typography, 6 gallery styles, responsive layout
+├── script.js           # Three.js starry sky + 3D crystals, audio, story flow & Easter eggs
+├── config.js           # Single file to customize names, messages, 12+ photos, wishes & music
+├── drone.js            # Mini drone guide controller (dialogues, flights, orbits, secret taps)
+├── fireworks.js        # Canvas API fireworks, confetti, shooting stars, snow, hearts & butterflies
+├── gallery.js          # 6-mode animated photo gallery + in-browser photo uploader
+├── assets/
+│   ├── photos/         # photo-01.jpg .. photo-10.jpg, photo-11.svg, photo-12.jpg
+│   ├── images/         # favicon.svg
+│   ├── music/          # Optional custom background MP3
+│   └── sounds/         # Optional custom SFX folder
 └── README.md
 ```
 
-## How to Customize
+## Highlights & Scenes
 
-Open [`config.js`](config.js) in any text editor. Everything is centralized there:
+1. **Cinematic Opening**: Black screen fading gently into a starry night sky with shooting stars, Nova flying toward you, 3-line intro dialogue, and `✨ Start the Magic`.
+2. **Happy New Year Reveal**: Giant golden 3D-perspective `HAPPY NEW YEAR 2027` with glowing reflection, fireworks, sparkles, and confetti.
+3. **Magical Animated Photo Gallery (12 Photos · 6 Styles)**:
+   - **Polaroids** — floating polaroid frames with handwritten captions & fairy lights
+   - **3D Carousel** — circular rotating 3D gallery (click to bring forward / zoom in)
+   - **Timeline** — glowing vertical timeline with dates & captions
+   - **Cinematic Reveal** — blur-to-sharp reveal with slow Ken Burns zoom
+   - **Film & Flip** — scrolling filmstrip + 3D flip story cards
+   - **Constellation** — interactive star map connected by golden constellation lines
+   - Includes a live **`+ Upload Photos`** button so you can add/replace/remove photos right in the browser!
+4. **Magical Night Garden Wishes**: 6 glowing 3D-flipping cards (Happiness, Success, Peace, Friendship, Beautiful Memories, New Adventures) with drifting glowing butterflies.
+5. **Special Memory Box**: Spotlight gift box that bursts open with floating gallery photos, confetti, fireworks, and the reveal message.
+6. **Personal Thank You Letter**: Animated sealed envelope with golden wax heart seal unfolding into a slow typewriter letter with floating background photos and a glowing heart emblem → `One Last Surprise`.
+7. **5-Second Countdown & Grand Finale**: Dramatic pulsing `5… 4… 3… 2… 1…` with Nova orbiting → multi-wave fireworks, confetti rain, shooting stars, floating hearts & gallery photos, Nova's celebration dance, `Replay Entire Journey`, `Celebrate Again`, `Fullscreen`, and `Mute/Unmute Music`.
 
-- **Messages & Names**: Edit `recipientName`, `senderName`, `droneName`, `intro`, `welcome`, `wishes`, `surprise`, and `thankYou.paragraphs`.
-- **Replace Memory Photos**:
-  1. Put your photos inside `assets/` (for example `assets/my-trip.jpg`).
-  2. Update `memories.items` in `config.js` with your new file path, `title`, `date`, and `caption`.
-- **Colors & Firework Palette**: Edit `theme.gold`, `theme.purple`, `theme.blue`, `theme.silver`, and `theme.fireworkPalette`.
-- **Use Your Own Music**:
-  1. Place an MP3 file in `assets/` (e.g., `assets/new-year.mp3`).
-  2. Set `music.customAudioUrl: "assets/new-year.mp3"` in `config.js`.
-  3. Leave it as `""` to keep the built-in instrumental music.
-- **Timing**: Adjust `timing.typewriterCharMs`, `timing.typewriterParagraphPauseMs`, or `timing.countdownStart`.
+### Extra Touches
+- Interactive **hidden golden stars** scattered across the sky revealing secret messages
+- **Secret Nova Easter Egg**: Tap Nova 3 times for a golden heart shower
+- Click anywhere on empty sky to launch a firework
+- Built-in Web Audio soundtrack (never autoplays before interaction) + optional voice narration toggle + fullscreen celebration mode
 
-## Running Locally
-
-You can open `index.html` directly in a modern browser, or run a lightweight local server (recommended for best font & WebGL behavior):
-
-```bash
-cd new-year-magic-2027
-python3 -m http.server 8000
-```
-
-Then visit `http://localhost:8000`.
+## How to Replace Photos & Personalize
+1. Drop your own images into `assets/photos/` (e.g. `photo-01.jpg` … `photo-12.jpg`), **or** click **`+ Upload Photos`** directly inside the gallery to preview/add photos in your browser.
+2. Open [`config.js`](config.js) to customize `recipientName`, `senderName`, `gallery.photos` (paths, dates, captions), `wishes`, `letter.paragraphs`, `opening.droneLines`, and `music.customAudioUrl`.
+3. To use your own background song, place an MP3 in `assets/music/` and set `music.customAudioUrl: "assets/music/your-song.mp3"` in `config.js`.
